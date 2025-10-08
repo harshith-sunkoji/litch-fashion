@@ -10,39 +10,39 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: "Litch Fashions - style that moves with your mood.",
-  description: "Architected in Belgium, built to last—timeless pieces.",
+  title: "Litch Fashions - Style that moves with your mood",
+  description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
   generator: "v0.app",
   alternates: {
-    canonical: "https://Litch Fashions.example/",
+    canonical: "https://litchfashions.in/",
   },
   openGraph: {
     siteName: "Litch Fashions",
-    title: "Design furniture for spaces that breathe. | Litch Fashions",
-    description: "Architected in Belgium, built to last—timeless pieces.",
+    title: "Contemporary Clothing for Modern Living | Litch Fashions",
+    description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
     type: "website",
-    url: "https://Litch Fashions.example/",
+    url: "https://litchfashions.in/",
     images: [
       {
-        url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/opengraph-Litch Fashions.jpg-7vz2r3hxZA6woukGOmH115Fg7Piyjs.jpeg",
-        alt: "Litch Fashions design furniture — timeless pieces, architected in Belgium",
+        url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/opengraph-litch-fashions.jpg",
+        alt: "Litch Fashions contemporary clothing — timeless styles, designed in India",
         width: 1200,
         height: 630,
       },
     ],
-    locale: "en_BE",
+    locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Design furniture for spaces that breathe. | Litch Fashions",
-    description: "Architected in Belgium, built to last—timeless pieces.",
+    title: "Contemporary Clothing for Modern Living | Litch Fashions",
+    description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
     images: [
       {
-        url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/opengraph-Litch Fashions.jpg-7vz2r3hxZA6woukGOmH115Fg7Piyjs.jpeg",
-        alt: "Litch Fashions design furniture — timeless pieces, architected in Belgium",
+        url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/opengraph-litch-fashions.jpg",
+        alt: "Litch Fashions contemporary clothing — timeless styles, designed in India",
       },
     ],
-    site: "@Litch Fashions",
+    site: "@LitchFashions",
   },
 }
 
