@@ -6,26 +6,13 @@ export function Footer() {
   const currentYear = new Date().getFullYear()
 
   const footerLinks = {
-    Shop: [
-      { name: "New Arrivals", href: "#" },
-      { name: "Chairs", href: "#" },
-      { name: "Tables", href: "#" },
-      { name: "Storage", href: "#" },
-      { name: "Lighting", href: "#" },
-    ],
-    Company: [
-      { name: "About", href: "#" },
-      { name: "Craftsmanship", href: "#" },
+    About: [
+      { name: "Our Story", href: "#" },
       { name: "Sustainability", href: "#" },
-      { name: "Careers", href: "#" },
-      { name: "Press", href: "#" },
     ],
     Support: [
       { name: "Contact", href: "#" },
-      { name: "Size Guide", href: "#" },
-      { name: "Care Instructions", href: "#" },
       { name: "Shipping", href: "#" },
-      { name: "Returns", href: "#" },
     ],
   }
 
@@ -50,23 +37,8 @@ export function Footer() {
             >
               <h3 className="text-2xl font-bold text-neutral-900 mb-4">Litch Fashions</h3>
               <p className="text-neutral-600 mb-6 leading-relaxed">
-                Architected in Belgium, built to last. We create timeless furniture pieces in solid oak, steel, and
-                linen for spaces that breathe.
+                Designed in India, crafted for everyday elegance. We create timeless clothing collections in premium fabrics for modern living.
               </p>
-              <div className="flex space-x-4">
-                {socialLinks.map((social) => (
-                  <motion.a
-                    key={social.name}
-                    href={social.href}
-                    className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-all duration-200"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <social.icon size={18} />
-                    <span className="sr-only">{social.name}</span>
-                  </motion.a>
-                ))}
-              </div>
             </motion.div>
           </div>
 
@@ -100,6 +72,30 @@ export function Footer() {
                   </ul>
                 </motion.div>
               ))}
+              
+              {/* Social Media Section */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+                viewport={{ once: true }}
+              >
+                <h4 className="font-semibold text-neutral-900 mb-4">Follow Us</h4>
+                <div className="flex space-x-4">
+                  {socialLinks.map((social) => (
+                    <motion.a
+                      key={social.name}
+                      href={social.href}
+                      className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-all duration-200"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      <social.icon size={18} />
+                      <span className="sr-only">{social.name}</span>
+                    </motion.a>
+                  ))}
+                </div>
+              </motion.div>
             </div>
           </div>
         </div>
@@ -113,16 +109,13 @@ export function Footer() {
           viewport={{ once: true }}
         >
           <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-6 text-sm text-neutral-500 text-center">
-            <p>&copy; {currentYear} Litch Fashions Studio. All rights reserved.</p>
+            <p>&copy; {currentYear} Litch Fashions. All rights reserved.</p>
             <div className="flex space-x-6">
               <a href="#" className="hover:text-neutral-700 transition-colors">
                 Privacy Policy
               </a>
               <a href="#" className="hover:text-neutral-700 transition-colors">
                 Terms of Service
-              </a>
-              <a href="#" className="hover:text-neutral-700 transition-colors">
-                Cookies
               </a>
             </div>
           </div>
