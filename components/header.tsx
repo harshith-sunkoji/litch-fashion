@@ -1,14 +1,53 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
+import Image from "next/image"
 
-// --- Icon Components (No changes here) ---
+// --- New Icon Components for Dropdown ---
+function OrdersIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </svg>
+  )
+}
 
+function ContactIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22,6 12,13 2,6" />
+    </svg>
+  )
+}
+
+function EditIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  )
+}
+
+function LogoutIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16,17 21,12 16,7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  )
+}
+
+// --- Existing Icon Components (No changes) ---
 function UserIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" >
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
     </svg>
@@ -17,7 +56,7 @@ function UserIcon(props: React.SVGProps<SVGSVGElement>) {
 
 function HeartIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" >
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
     </svg>
   )
@@ -25,7 +64,7 @@ function HeartIcon(props: React.SVGProps<SVGSVGElement>) {
 
 function ShoppingCartIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" >
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="9" cy="21" r="1" />
       <circle cx="20" cy="21" r="1" />
       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
@@ -40,7 +79,7 @@ function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
       <line x1="4" x2="20" y1="6" y2="6" />
       <line x1="4" x2="20" y1="18" y2="18" />
     </svg>
-  );
+  )
 }
 
 function XIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -49,15 +88,119 @@ function XIcon(props: React.SVGProps<SVGSVGElement>) {
       <line x1="18" x2="6" y1="6" y2="18" />
       <line x1="6" x2="18" y1="6" y2="18" />
     </svg>
-  );
+  )
+}
+function SearchIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
 }
 
+// --- Profile Dropdown Component ---
+interface ProfileDropdownProps {
+  isOpen: boolean
+  onClose: () => void
+  isScrolled: boolean
+  isMobile?: boolean
+}
+
+function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false }: ProfileDropdownProps) {
+  // Mock user data - replace with actual user data
+  const userFirstName = "John"
+  
+  const menuItems = [
+    { icon: OrdersIcon, label: "Orders", href: "#" },
+    { icon: HeartIcon, label: "Wishlist", href: "#" },
+    { icon: ContactIcon, label: "Contact Us", href: "#" },
+    { icon: EditIcon, label: "Edit Profile", href: "#" },
+    { icon: LogoutIcon, label: "Log Out", href: "#" },
+  ]
+
+  const dropdownClasses = cn(
+    "absolute right-0 mt-2 w-64 rounded-lg border border-white/[0.02] backdrop-blur-md shadow-lg overflow-hidden",
+    isScrolled ? "bg-white/95 text-neutral-900" : "bg-black/95 text-white",
+    isMobile ? "top-full left-0 w-full mt-1" : "top-full"
+  )
+
+  const welcomeBgClass = isScrolled ? "bg-gradient-to-r from-blue-50 to-indigo-50" : "bg-gradient-to-r from-blue-500/10 to-indigo-500/10"
+  const welcomeTextClass = isScrolled ? "text-blue-900" : "text-blue-100"
+  const welcomeIconBgClass = isScrolled ? "bg-blue-100" : "bg-blue-500/20"
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop for mobile */}
+          {isMobile && (
+            <motion.div
+              className="fixed inset-0 bg-black/20 z-40"
+              onClick={onClose}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+          )}
+          
+          {/* Dropdown Menu */}
+          <motion.div
+            className={dropdownClasses}
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+          >
+            {/* Enhanced Welcome Section */}
+            <div className={cn("p-4 border-b border-white/10", welcomeBgClass)}>
+              <div className="flex items-center gap-x-3">
+                <div className={cn("p-2 rounded-full", welcomeIconBgClass)}>
+                  <UserIcon className={cn("h-4 w-4", welcomeTextClass)} />
+                </div>
+                <div>
+                  <p className={cn("text-sm font-medium", welcomeTextClass)}>Welcome</p>
+                  <p className={cn("text-sm font-semibold", welcomeTextClass)}>{userFirstName}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Menu Items */}
+            <div className="p-2">
+              {menuItems.map((item, index) => (
+                <motion.a
+                  key={item.label}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-x-3 w-full p-3 rounded-md transition-colors",
+                    isScrolled 
+                      ? "hover:bg-neutral-100 hover:text-neutral-900" 
+                      : "hover:bg-white/10 hover:text-white"
+                  )}
+                  whileHover={{ x: 4 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={onClose}
+                >
+                  <item.icon className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">{item.label}</span>
+                </motion.a>
+              ))}
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}
 
 // --- Header Component ---
-
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const handleScroll = () => {
@@ -66,18 +209,37 @@ export function Header() {
     window.addEventListener("scroll", handleScroll)
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
+  
 
   // Lock body scroll when menu is open
   useEffect(() => {
     if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden'
     } else {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = 'unset'
     }
     return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [isMenuOpen]);
+      document.body.style.overflow = 'unset'
+    }
+  }, [isMenuOpen])
+
+  // Focus search input when opened
+  useEffect(() => {
+    if (isSearchOpen && searchInputRef.current) {
+      searchInputRef.current.focus()
+    }
+  }, [isSearchOpen])
+
+  // Close search when clicking outside (desktop)
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (isSearchOpen && !(event.target as Element).closest('.search-container')) {
+        setIsSearchOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isSearchOpen])
 
   const iconClasses = cn(
     "p-2 rounded-full transition-colors",
@@ -86,13 +248,40 @@ export function Header() {
       : "text-white hover:text-white/80",
   )
 
+  // Close profile dropdown when menu closes
+  useEffect(() => {
+    if (!isMenuOpen) {
+      setIsProfileDropdownOpen(false)
+    }
+  }, [isMenuOpen])
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      console.log("Searching for:", searchQuery)
+      // Implement your search logic here
+      // router.push(`/search?q=${encodeURIComponent(searchQuery)}`)
+    }
+  }
+
+  // Mobile search handler
+  const handleMobileSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      console.log("Mobile searching for:", searchQuery)
+      // Close menu after search on mobile
+      setIsMenuOpen(false)
+      // Implement your search logic here
+    }
+  }
+
   return (
     <>
       <motion.header
         className={cn(
           "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
           "backdrop-blur-md border-b border-white/[0.02]",
-          isScrolled ? "bg-white/[0.02]" : "bg-white/[0.02]",
+          "bg-transparent",
         )}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -100,15 +289,70 @@ export function Header() {
       >
         <div className="container-custom">
           <div className="flex items-center justify-between h-12 lg:h-16 relative">
-            {/* Logo */}
-            <motion.div className="flex-shrink-0" whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
-              <a href="#" className={cn("text-xl lg:text-2xl font-bold tracking-tight transition-colors", isScrolled && !isMenuOpen ? "text-neutral-900 hover:text-neutral-700" : "text-white hover:text-white/80")} aria-label="Litch Fashions Studio Home">
-                Litch Fashions
+            
+            {/* Logo - UPDATED SECTION */}
+            <motion.div className="flex-shrink-0" whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
+              <a href="#" aria-label="Litch Fashions Studio Home">
+                <Image
+                  src="/litch-logo.png" // Path from the 'public' folder
+                  alt="Litch Fashions Logo"
+                  width={120} // Adjust width as needed
+                  height={40}  // Adjust height as needed
+                  className="h-8 lg:h-10 w-auto object-contain" // Tailwind classes for responsive sizing
+                  priority // Load the logo quickly as it's important
+                />
               </a>
             </motion.div>
 
             {/* Desktop Icon Group */}
-            <div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2">
+            <div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
+              {/* Search - Expandable Input */}
+              <div className="search-container relative">
+                <motion.div 
+                  className={cn(
+                    "flex items-center transition-all duration-300",
+                    isSearchOpen ? "w-64 bg-white/10 backdrop-blur-md rounded-full pl-4 pr-2 py-1" : "w-auto"
+                  )}
+                >
+                  <AnimatePresence>
+                    {isSearchOpen && (
+                      <motion.form 
+                        onSubmit={handleSearchSubmit}
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: "100%" }}
+                        exit={{ opacity: 0, width: 0 }}
+                        className="flex-1"
+                      >
+                        <input
+                          ref={searchInputRef}
+                          type="text"
+                          placeholder="Search products..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className={cn(
+                            "w-full bg-transparent border-none outline-none text-sm",
+                            isScrolled ? "text-neutral-900 placeholder-neutral-500" : "text-white placeholder-white/60"
+                          )}
+                        />
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
+                  <motion.button
+                    type="button"
+                    onClick={() => setIsSearchOpen(!isSearchOpen)}
+                    className={cn(
+                      "p-2 rounded-full transition-colors",
+                      isScrolled ? "text-neutral-900 hover:text-neutral-700" : "text-white hover:text-white/80"
+                    )}
+                    aria-label="Search"
+                    whileHover={{ scale: 1.1 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <SearchIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                  </motion.button>
+                </motion.div>
+              </div>
+
               <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }}>
                 <button type="button" className={iconClasses} aria-label="Wishlist">
                   <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
@@ -119,10 +363,28 @@ export function Header() {
                   <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
                 </button>
               </motion.div>
-              <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }}>
-                <button type="button" className={iconClasses} aria-label="User profile">
+              
+              {/* Profile Icon with Dropdown */}
+              <motion.div 
+                className="relative"
+                whileHover={{ scale: 1.1 }} 
+                transition={{ duration: 0.2 }}
+                onHoverStart={() => setIsProfileDropdownOpen(true)}
+                onHoverEnd={() => setIsProfileDropdownOpen(false)}
+              >
+                <button 
+                  type="button" 
+                  className={iconClasses} 
+                  aria-label="User profile"
+                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                >
                   <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
                 </button>
+                <ProfileDropdown 
+                  isOpen={isProfileDropdownOpen} 
+                  onClose={() => setIsProfileDropdownOpen(false)}
+                  isScrolled={isScrolled}
+                />
               </motion.div>
             </div>
 
@@ -143,12 +405,69 @@ export function Header() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.2 }}
-              className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02]"
+              className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50"
             >
-              <div className="container-custom flex flex-col items-start gap-y-2 py-4">
-                <a href="#" className="flex items-center gap-x-3 w-full p-2 text-white hover:text-white/80"><HeartIcon /> Wishlist</a>
-                <a href="#" className="flex items-center gap-x-3 w-full p-2 text-white hover:text-white/80"><ShoppingCartIcon /> Cart</a>
-                <a href="#" className="flex items-center gap-x-3 w-full p-2 text-white hover:text-white/80"><UserIcon /> Profile</a>
+              <div className="container-custom flex flex-col items-start py-4 relative">
+                {/* Mobile Search - Improved */}
+                <div className="w-full mb-4 px-2">
+                  <form onSubmit={handleMobileSearch} className="relative group">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Search products..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full bg-white/10 backdrop-blur-md border border-white/30 rounded-full px-4 py-3 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-200 pr-12"
+                      />
+                      <button
+                        type="submit"
+                        className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 text-white/80 hover:text-white transition-colors duration-200 hover:bg-white/10 rounded-full"
+                        aria-label="Submit search"
+                      >
+                        <SearchIcon className="h-5 w-5" />
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                {/* Mobile Menu Items */}
+                <div className="w-full space-y-1 px-2">
+                  <a 
+                    href="#" 
+                    className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <HeartIcon className="h-5 w-5 flex-shrink-0" /> 
+                    <span>Wishlist</span>
+                  </a>
+                  <a 
+                    href="#" 
+                    className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <ShoppingCartIcon className="h-5 w-5 flex-shrink-0" /> 
+                    <span>Cart</span>
+                  </a>
+                  
+                  {/* Mobile Profile with Dropdown */}
+                  <div className="relative w-full">
+                    <button 
+                      type="button"
+                      onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                      className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                    >
+                      <UserIcon className="h-5 w-5 flex-shrink-0" />
+                      <span>Profile</span>
+                    </button>
+                    
+                    <ProfileDropdown 
+                      isOpen={isProfileDropdownOpen} 
+                      onClose={() => setIsProfileDropdownOpen(false)}
+                      isScrolled={isScrolled}
+                      isMobile={true}
+                    />
+                  </div>
+                </div>
               </div>
             </motion.div>
           )}
