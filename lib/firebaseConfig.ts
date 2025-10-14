@@ -15,7 +15,6 @@ const firebaseConfig = {
 };
 
 const app: FirebaseApp = initializeApp(firebaseConfig);
-const secondaryApp: FirebaseApp = initializeApp(firebaseConfig, 'Secondary');
 export const auth: Auth = getAuth(app);
 export const firestore: Firestore = getFirestore(app);
 export const storage: FirebaseStorage = getStorage(app);

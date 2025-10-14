@@ -237,7 +237,6 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
   );
 }
 
-/* ---------- Header component (auth-aware) ---------- */
 export const Header: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -254,10 +253,6 @@ export const Header: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  const userFirstName =
-    currentUser?.displayName
-      ? currentUser.displayName.split(" ")[0]
-      : currentUser?.email?.split("@")[0] ?? "Guest";
 
   // Lock body scroll when menu is open
   useEffect(() => {
