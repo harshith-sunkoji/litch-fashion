@@ -2,6 +2,8 @@ import { initializeApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -15,7 +17,11 @@ const firebaseConfig = {
 const app: FirebaseApp = initializeApp(firebaseConfig);
 const secondaryApp: FirebaseApp = initializeApp(firebaseConfig, 'Secondary');
 export const auth: Auth = getAuth(app);
-export const firebase: Firestore = getFirestore(app);
+export const firestore: Firestore = getFirestore(app);
 export const storage: FirebaseStorage = getStorage(app);
+export const googleProvider = new GoogleAuthProvider();
+
+export const provider = new GoogleAuthProvider();
+export { signInWithPopup };
 
 export default app;
