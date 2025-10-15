@@ -27,10 +27,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { sendPasswordResetEmail } from "firebase/auth"
+
 
 export default function AuthCard(): JSX.Element {
   const router = useRouter()
-  const [mode, setMode] = useState<"signin" | "signup">("signin")
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin")
   const [loading, setLoading] = useState<boolean>(false)
 
   // form fields
@@ -46,6 +48,10 @@ export default function AuthCard(): JSX.Element {
   const [pwError, setPwError] = useState("")
   const [matchError, setMatchError] = useState("")
   const [generalError, setGeneralError] = useState("")
+  const [resetEmail, setResetEmail] = useState("")
+  const [resetError, setResetError] = useState("")
+  const [resetMessage, setResetMessage] = useState("")
+
 
   useEffect(() => {
     let mounted = true
@@ -141,37 +147,67 @@ export default function AuthCard(): JSX.Element {
     }
   }
 
-  
-const handleSignIn = async (e: FormEvent): Promise<void> => {
-  e.preventDefault();
-  setGeneralError("");
 
-  if (!identifier || !password)
-    return setGeneralError("Please enter your email and password");
+  const handleSignIn = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    setGeneralError("");
 
-  setLoading(true);
-  try {
-    const usersRef = collection(firestore, "users");
-    const q = query(usersRef, where("email", "==", identifier.toLowerCase()), limit(1));
-    const snapshot = await getDocs(q);
-    if (snapshot.empty) throw new Error("No account found with this email");
-    await signInWithEmailAndPassword(auth, identifier, password);
+    if (!identifier || !password)
+      return setGeneralError("Please enter your email and password");
 
-    router.push("/");
-  } catch (err: any) {
-    console.error(err);
-    setGeneralError("Sign-in failed: " + (err.message || ""));
-  } finally {
-    setLoading(false);
+    setLoading(true);
+    try {
+      const usersRef = collection(firestore, "users");
+      const q = query(usersRef, where("email", "==", identifier.toLowerCase()), limit(1));
+      const snapshot = await getDocs(q);
+      if (snapshot.empty) throw new Error("No account found with this email");
+      await signInWithEmailAndPassword(auth, identifier, password);
+
+      router.push("/");
+    } catch (err: any) {
+      console.error(err);
+      setGeneralError("Sign-in failed: " + (err.message || ""));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async (e: FormEvent): Promise<void> => {
+    e.preventDefault()
+    setResetError("")
+    setResetMessage("")
+    setLoading(true)
+
+    if (!resetEmail) {
+      setResetError("Please enter your email")
+      setLoading(false)
+      return
+    }
+
+    try {
+      await sendPasswordResetEmail(auth, resetEmail)
+      setResetMessage("Password reset email sent successfully. Check your inbox.")
+    } catch (err: any) {
+      console.error(err)
+      if (err.code === "auth/user-not-found")
+        setResetError("No account found with this email.")
+      else if (err.code === "auth/invalid-email")
+        setResetError("Invalid email format.")
+      else
+        setResetError(err.message || "Failed to send password reset email.")
+    } finally {
+      setLoading(false)
+    }
   }
-};
+
+
 
   return (
     <div className="min-h-dvh bg-background px-4 py-8 flex items-center justify-center">
       <Card className="w-full max-w-md border border-border shadow-xl rounded-2xl bg-card">
         <CardHeader>
           <div className="mx-auto mb-2">
-            <Image src="/litch-logo.png" alt="Litch logo" width={64} height={64} />
+            <Image src="/litch-logo.png" alt="Litch logo" width={100} height={80} priority />
           </div>
           <CardTitle className="text-2xl font-semibold text-center">
             {mode === "signin" ? "Sign in to your account" : "Create your account"}
@@ -182,140 +218,183 @@ const handleSignIn = async (e: FormEvent): Promise<void> => {
               : "Join in minutes. No credit card required."}
           </p>
         </CardHeader>
-
-        <CardContent className="p-6">
-          <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-4">
+        {mode === "reset" ? (
+          <form onSubmit={handlePasswordReset} className="space-y-4 p-6">
             <div>
-              <Label htmlFor="identifier">
-                {mode === "signin" ? "Username or Email" : "Username"}
-              </Label>
+              <Label htmlFor="resetEmail" className="mb-2">Email Address</Label>
               <Input
-                id="identifier"
-                placeholder={
-                  mode === "signin" ? "Enter your username or email" : "Choose a username"
-                }
-                value={mode === "signin" ? identifier : userName}
-                onChange={(e) =>
-                  mode === "signin"
-                    ? setIdentifier(e.target.value)
-                    : setUserName(e.target.value)
-                }
-                autoCapitalize="none"
+                id="resetEmail"
+                type="email"
+                placeholder="Enter your registered email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
                 required
               />
             </div>
 
-            {mode === "signup" && (
-              <>
-                <div>
-                  <Label htmlFor="mobile">Mobile Number</Label>
-                  <Input
-                    id="mobile"
-                    placeholder="Mobile number"
-                    value={mobileNumber}
-                    onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ""))}
-                    inputMode="numeric"
-                    autoComplete="tel"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-              </>
-            )}
-
-            <div>
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              {pwError && <p className="text-sm text-destructive mt-1">{pwError}</p>}
-            </div>
-
-            {mode === "signup" && (
-              <div>
-                <Label htmlFor="confirm">Confirm Password</Label>
-                <Input
-                  id="confirm"
-                  type="password"
-                  placeholder="Re-enter password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  required
-                />
-                {matchError && <p className="text-sm text-destructive mt-1">{matchError}</p>}
-              </div>
-            )}
-
-            {generalError && <p className="text-sm text-destructive">{generalError}</p>}
+            {resetError && <p className="text-sm text-destructive">{resetError}</p>}
+            {resetMessage && <p className="text-sm text-green-600">{resetMessage}</p>}
 
             <div className="flex flex-col gap-2">
               <Button type="submit" disabled={loading} className="w-full">
-                {loading ? "Please wait..." : mode === "signin" ? "Sign In" : "Create account"}
+                {loading ? "Please wait..." : "Send reset link"}
               </Button>
-
-              <div className="text-center text-sm">
-                {mode === "signin" ? (
-                  <>
-                    Don’t have an account?
-                    <button
-                      type="button"
-                      onClick={() => setMode("signup")}
-                      className="text-primary underline ml-1"
-                    >
-                      Sign up
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    Already have an account?
-                    <button
-                      type="button"
-                      onClick={() => setMode("signin")}
-                      className="text-primary underline ml-1"
-                    >
-                      Sign in
-                    </button>
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center gap-3 py-2">
-                <div className="h-px bg-border flex-1" />
-                <div className="text-xs text-muted-foreground">or</div>
-                <div className="h-px bg-border flex-1" />
-              </div>
-
-              <Button
-                variant="outline"
-                onClick={handleGoogle}
-                disabled={loading}
-                className="w-full justify-center gap-2"
+              <button
+                type="button"
+                onClick={() => setMode("signin")}
+                className="text-sm text-primary underline"
               >
-                <img
-                  src="https://developers.google.com/identity/images/g-logo.png"
-                  alt="Google logo"
-                  className="w-4 h-4"
-                />
-                Continue with Google
-              </Button>
+                Back to sign in
+              </button>
             </div>
           </form>
-        </CardContent>
+        ) : (
+          <CardContent className="p-6">
+            <form onSubmit={mode === "signin" ? handleSignIn : handleSignUp} className="space-y-4">
+              <div>
+                <Label htmlFor="identifier" className="mb-2">
+                  {mode == "signin" ? "Email" : "Username"}
+                </Label>
+                <Input
+                  id="identifier"
+                  placeholder={
+                    "Enter your username"
+                  }
+                  value={mode === "signin" ? identifier : userName}
+                  onChange={(e) =>
+                    mode === "signin"
+                      ? setIdentifier(e.target.value)
+                      : setUserName(e.target.value)
+                  }
+                  autoCapitalize="none"
+                  required
+                />
+              </div>
+
+              {mode === "signup" && (
+                <>
+                  <div>
+                    <Label htmlFor="mobile" className="mb-2">Mobile Number</Label>
+                    <Input
+                      id="mobile"
+                      placeholder="Mobile number"
+                      value={mobileNumber}
+                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, ""))}
+                      inputMode="numeric"
+                      autoComplete="tel"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="email" className="mb-2">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <Label htmlFor="password" className="mb-2">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                {pwError && <p className="text-sm text-destructive mt-1">{pwError}</p>}
+              </div>
+
+              {mode === "signin" && (
+                <div className="text-right mt-1">
+                  <button
+                    type="button"
+                    className="text-sm text-primary underline"
+                    onClick={() => setMode("reset")}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+
+              {mode === "signup" && (
+                <div>
+                  <Label htmlFor="confirm" className="mb-2">Confirm Password</Label>
+                  <Input
+                    id="confirm"
+                    type="password"
+                    placeholder="Re-enter password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    required
+                  />
+                  {matchError && <p className="text-sm text-destructive mt-1">{matchError}</p>}
+                </div>
+              )}
+
+              {generalError && <p className="text-sm text-destructive">{generalError}</p>}
+
+              <div className="flex flex-col gap-2">
+                <Button type="submit" disabled={loading} className="w-full">
+                  {loading ? "Please wait..." : mode === "signin" ? "Sign In" : "Create account"}
+                </Button>
+
+                <div className="text-center text-sm">
+                  {mode === "signin" ? (
+                    <>
+                      Don’t have an account?
+                      <button
+                        type="button"
+                        onClick={() => setMode("signup")}
+                        className="text-primary underline ml-1"
+                      >
+                        Sign up
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Already have an account?
+                      <button
+                        type="button"
+                        onClick={() => setMode("signin")}
+                        className="text-primary underline ml-1"
+                      >
+                        Sign in
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3 py-2">
+                  <div className="h-px bg-border flex-1" />
+                  <div className="text-xs text-muted-foreground">or</div>
+                  <div className="h-px bg-border flex-1" />
+                </div>
+
+                <Button
+                  variant="outline"
+                  onClick={handleGoogle}
+                  disabled={loading}
+                  className="w-full justify-center gap-2"
+                >
+                  <img
+                    src="https://developers.google.com/identity/images/g-logo.png"
+                    alt="Google logo"
+                    className="w-4 h-4"
+                  />
+                  Continue with Google
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        )}
       </Card>
     </div>
   )

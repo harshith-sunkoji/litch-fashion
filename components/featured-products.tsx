@@ -64,6 +64,44 @@ const featuredProducts = [
     ],
     dimensions: "W: 85cm × D: 90cm × H: 75cm",
   },
+  {
+    id: "9",
+    name: "Sage Copper Lounge",
+    price: "€4,675",
+    image: "/sage-copper-lounge-chair.png",
+    badge: "Limited" as const,
+    materials: ["Copper Frame", "Sage Velvet"],
+    swatches: [
+      { name: "Sage Green", color: "#9CAF88" },
+      { name: "Forest Green", color: "#355E3B" },
+      { name: "Copper", color: "#B87333" },
+    ],
+    quickLookImages: [
+      "/sage-copper-lounge-chair.png",
+      "/placeholder.svg?height=600&width=600",
+      "/placeholder.svg?height=600&width=600",
+    ],
+    dimensions: "W: 85cm × D: 90cm × H: 75cm",
+  },
+  {
+    id: "10",
+    name: "Verde Modular Chair",
+    price: "€4,890",
+    image: "/green-velvet-modular-chair.png",
+    badge: "New" as const,
+    materials: ["Copper Frame", "Premium Velvet"],
+    swatches: [
+      { name: "Forest Green", color: "#355E3B" },
+      { name: "Sage Green", color: "#9CAF88" },
+      { name: "Copper", color: "#B87333" },
+    ],
+    quickLookImages: [
+      "/green-velvet-modular-chair.png",
+      "/placeholder.svg?height=600&width=600",
+      "/placeholder.svg?height=600&width=600",
+    ],
+    dimensions: "W: 180cm × D: 90cm × H: 75cm",
+  },
 ]
 
 export function FeaturedProducts() {
@@ -96,40 +134,39 @@ export function FeaturedProducts() {
         </Reveal>
 
         <motion.div
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-          initial="hidden"
-          animate="visible"
-          variants={{
-            hidden: { opacity: 0 },
-            visible: {
-              opacity: 1,
-              transition: {
-                staggerChildren: 0.3,
-              },
-            },
-          }}
-        >
-          {featuredProducts.map((product, index) => (
-            <motion.div
-              key={product.id}
-              variants={{
-                hidden: { opacity: 0, y: 30 },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  transition: {
-                    duration: 0.8,
-                    ease: [0.21, 0.47, 0.32, 0.98],
-                  },
-                },
-              }}
-            >
-              <Reveal delay={index * 0.1}>
-                <ProductCard product={product} onQuickLook={handleQuickLook} />
-              </Reveal>
-            </motion.div>
-          ))}
-        </motion.div>
+  className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"
+  initial="hidden"
+  animate="visible"
+  variants={{
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.2,
+      },
+    },
+  }}
+>
+  {featuredProducts.map((product, index) => (
+    <motion.div
+      key={product.id}
+      variants={{
+        hidden: { opacity: 0, y: 30 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.7, ease: [0.21, 0.47, 0.32, 0.98] },
+        },
+      }}
+      className="transform scale-90 hover:scale-95 transition-transform duration-300" // ✅ makes each card smaller
+    >
+      <Reveal delay={index * 0.1}>
+        <ProductCard product={product} onQuickLook={handleQuickLook} />
+      </Reveal>
+    </motion.div>
+  ))}
+</motion.div>
+
       </div>
 
       <QuickLookModal product={selectedProduct} isOpen={isModalOpen} onClose={closeModal} />
