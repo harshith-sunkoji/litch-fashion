@@ -528,18 +528,17 @@ export const Header: React.FC = () => {
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.2 }} className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50">
               <div className="container-custom flex flex-col items-start py-4 relative">
                 {/* Mobile Shop Icon */}
-                {/* Mobile Shop Icon (hidden on /shop page) */}
-                {pathname !== "/shop" && (
-                  <div className="w-full mb-4 px-2">
-                    <button
-                      type="button"
-                      className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
-                    >
-                      <ShopIcon className="h-5 w-5 flex-shrink-0" />
-                      <span>Shop</span>
-                    </button>
-                  </div>
-                )}
+                <a href="/shop">
+                <div className="w-full mb-4 px-2">
+                  <button
+                    type="button"
+                    className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                  >
+                    <ShopIcon className="h-5 w-5 flex-shrink-0" />
+                    <span>Shop</span>
+                  </button>
+                </div>
+                </a>
 
                 {/* Mobile Menu Items */}
                 <div className="w-full space-y-1 px-2">
