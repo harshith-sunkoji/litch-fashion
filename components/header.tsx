@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 
 
+
 /* ---------- Icon components (unchanged) ---------- */
 function OrdersIcon(props: React.SVGProps<SVGSVGElement>) { /* ...same as before...*/ return (
   <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -351,8 +352,11 @@ export const Header: React.FC = () => {
 
   const iconClasses = cn(
     "p-2 rounded-full transition-colors",
-    isScrolled && !isMenuOpen ? "text-neutral-900 hover:text-neutral-700" : "text-white hover:text-white/80"
+    pathname === "/"
+      ? "text-white hover:text-white/80"
+      : "text-white hover:text-white/80"
   );
+
 
   // Close profile dropdown when menu closes
   useEffect(() => {
@@ -377,13 +381,31 @@ export const Header: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (pathname === "/") {
+      const handleScroll = () => {
+        if (window.scrollY > 40) setIsScrolled(true);
+        else setIsScrolled(false);
+      };
+      window.addEventListener("scroll", handleScroll);
+      return () => window.removeEventListener("scroll", handleScroll);
+    } else {
+      setIsScrolled(true); // Always solid on non-home pages
+    }
+  }, [pathname]);
+
+
   return (
     <>
       <motion.header
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-          "backdrop-blur-md border-b border-white/[0.05]",
-          "bg-gradient-to-b from-black via-black/95 to-transparent"
+          "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
+          // Remove any blur or borders at top for full transparency
+          pathname === "/"
+            ? isScrolled
+              ? "bg-black/95 backdrop-blur-md border-b border-white/[0.05]"
+              : "bg-transparent border-none backdrop-blur-none"
+            : "bg-black/95 backdrop-blur-md border-b border-white/[0.05]"
         )}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -410,59 +432,10 @@ export const Header: React.FC = () => {
 
             {/* Desktop Icon Group */}
             <div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
-              {/* Desktop Icon Group */}
               <div className="hidden lg:flex items-center gap-x-4 relative">
-                {/* Shop Icon (changes to Search on /shop route) */}
-                {/* Shop / Search Icon */}
-                {/* Shop / Search Icon with expanding bar on /shop */}
                 <div className="relative flex items-center">
-                  {pathname === "/shop" ? (
-                    <motion.div
-                      className="search-container flex items-center transition-all duration-300"
-                      animate={{ width: isSearchOpen ? "20rem" : "auto" }}
-                    >
-                      {/* Search input (only visible when open) */}
-                      <AnimatePresence>
-                        {isSearchOpen && (
-                          <motion.form
-                            onSubmit={(e) => e.preventDefault()}
-                            initial={{ opacity: 0, width: 0 }}
-                            animate={{ opacity: 1, width: "100%" }}
-                            exit={{ opacity: 0, width: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="flex-1 flex items-center"
-                          >
-                            <input
-                              ref={searchInputRef}
-                              type="text"
-                              placeholder="Search products..."
-                              value={searchQuery}
-                              onChange={(e) => setSearchQuery(e.target.value)}
-                              className={cn(
-                                "w-full bg-white/10 backdrop-blur-md border-none outline-none text-sm",
-                                "text-white placeholder-white/70 rounded-full py-1.5 pl-3 pr-2"
-                              )}
-                            />
-                          </motion.form>
-                        )}
-                      </AnimatePresence>
-
-                      {/* Search Icon */}
-                      <motion.button
-                        type="button"
-                        onClick={() => setIsSearchOpen(!isSearchOpen)}
-                        className={cn(
-                          "p-2 rounded-full transition-colors",
-                          isScrolled ? "text-neutral-900 hover:text-neutral-700" : "text-white hover:text-white/80"
-                        )}
-                        aria-label="Search"
-                        whileHover={{ scale: 1.1 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <SearchIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                      </motion.button>
-                    </motion.div>
-                  ) : (
+                  {/* Shop Icon (hidden on /shop page) */}
+                  {pathname !== "/shop" && (
                     <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
                       <button
                         type="button"
@@ -488,12 +461,29 @@ export const Header: React.FC = () => {
                 </motion.div>
 
                 {/* Cart */}
-                <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
-                  <button type="button" className={iconClasses} aria-label="Cart">
+                <motion.div
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex flex-col items-center"
+                >
+                  <button
+                    type="button"
+                    className={iconClasses}
+                    aria-label="Cart"
+                    onClick={() => router.push("/cart")}
+                  >
                     <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
                   </button>
-                  <span className={cn("text-[10px] mt-[1px]", isScrolled ? "text-neutral-800" : "text-white/80")}>Cart</span>
+                  <span
+                    className={cn(
+                      "text-[10px] mt-[1px]",
+                      isScrolled ? "text-neutral-800" : "text-white/80"
+                    )}
+                  >
+                    Cart
+                  </span>
                 </motion.div>
+
 
                 {/* Profile */}
                 <motion.div
@@ -538,15 +528,18 @@ export const Header: React.FC = () => {
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.2 }} className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50">
               <div className="container-custom flex flex-col items-start py-4 relative">
                 {/* Mobile Shop Icon */}
-                <div className="w-full mb-4 px-2">
-                  <button
-                    type="button"
-                    className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
-                  >
-                    <ShopIcon className="h-5 w-5 flex-shrink-0" />
-                    <span>Shop</span>
-                  </button>
-                </div>
+                {/* Mobile Shop Icon (hidden on /shop page) */}
+                {pathname !== "/shop" && (
+                  <div className="w-full mb-4 px-2">
+                    <button
+                      type="button"
+                      className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                    >
+                      <ShopIcon className="h-5 w-5 flex-shrink-0" />
+                      <span>Shop</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Mobile Menu Items */}
                 <div className="w-full space-y-1 px-2">

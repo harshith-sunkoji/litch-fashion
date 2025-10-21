@@ -164,7 +164,7 @@ export default function ShopPage() {
                 whileHover={{ scale: 1.03 }}
                 transition={{ duration: 0.3 }}
                 className="bg-white text-black rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all cursor-pointer"
-                onClick={() => router.push(`/products/${product.id}`)}
+                onClick={() => router.push(`/shop/products/${product.id}`)}
               >
                 <div className="relative w-full aspect-[3/4]">
                   <Image
