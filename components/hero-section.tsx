@@ -126,7 +126,7 @@ export function HeroSection() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 1.2, ease: [0.21, 0.47, 0.32, 0.98] }}
       >
-        <BlurPanel className="mx-4 sm:mx-6 mb-4 sm:mb-6 px-4 sm:px-6 py-3 sm:py-4 bg-white/24 backdrop-blur-md border-white/20 w-full max-w-4xl">
+        <BlurPanel className="mx-4 sm:mx-6 mb-4 sm:mb-6 px-4 sm:px-6 py-3 sm:py-4 bg-black/70 backdrop-blur-md border-white/20 w-full max-w-4xl">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 md:gap-6 text-white/90">
            <div className="flex items-center gap-2">
   <Headphones className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400" />

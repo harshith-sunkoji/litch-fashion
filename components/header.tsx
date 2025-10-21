@@ -7,7 +7,8 @@ import { onAuthStateChanged, User, signOut as firebaseSignOut } from "firebase/a
 import { auth } from "../lib/firebaseConfig";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+
 
 /* ---------- Icon components (unchanged) ---------- */
 function OrdersIcon(props: React.SVGProps<SVGSVGElement>) { /* ...same as before...*/ return (
@@ -16,63 +17,104 @@ function OrdersIcon(props: React.SVGProps<SVGSVGElement>) { /* ...same as before
     <line x1="3" y1="6" x2="21" y2="6" />
     <path d="M16 10a4 4 0 0 1-8 0" />
   </svg>
-) }
-function ContactIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-    <polyline points="22,6 12,13 2,6" />
-  </svg>
-) }
-function EditIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-  </svg>
-) }
-function LogoutIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-    <polyline points="16,17 21,12 16,7" />
-    <line x1="21" y1="12" x2="9" y2="12" />
-  </svg>
-) }
-function UserIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </svg>
-) }
-function HeartIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-  </svg>
-) }
-function ShoppingCartIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="9" cy="21" r="1" />
-    <circle cx="20" cy="21" r="1" />
-    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-  </svg>
-) }
-function MenuIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="4" x2="20" y1="12" y2="12" />
-    <line x1="4" x2="20" y1="6" y2="6" />
-    <line x1="4" x2="20" y1="18" y2="18" />
-  </svg>
-) }
-function XIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="18" x2="6" y1="6" y2="18" />
-    <line x1="6" x2="18" y1="6" y2="18" />
-  </svg>
-) }
-function SearchIcon(props: React.SVGProps<SVGSVGElement>) { return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="11" cy="11" r="8" />
-    <path d="m21 21-4.3-4.3" />
-  </svg>
-) }
+)
+}
+function ContactIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22,6 12,13 2,6" />
+    </svg>
+  )
+}
+function EditIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  )
+}
+function LogoutIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16,17 21,12 16,7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  )
+}
+function UserIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  )
+}
+function HeartIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  )
+}
+function ShoppingCartIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="21" r="1" />
+      <circle cx="20" cy="21" r="1" />
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+    </svg>
+  )
+}
+function MenuIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="4" x2="20" y1="12" y2="12" />
+      <line x1="4" x2="20" y1="6" y2="6" />
+      <line x1="4" x2="20" y1="18" y2="18" />
+    </svg>
+  )
+}
+function XIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" x2="6" y1="6" y2="18" />
+      <line x1="6" x2="18" y1="6" y2="18" />
+    </svg>
+  )
+}
+function SearchIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  )
+}
+function ShopIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M6 7l1-3h10l1 3" />
+      <rect x="3" y="7" width="18" height="14" rx="2" />
+      <path d="M8 11a4 4 0 0 0 8 0" />
+    </svg>
+  );
+}
+
+
 
 /* ---------- ProfileDropdown now accepts currentUser and handles both states ---------- */
 interface ProfileDropdownProps {
@@ -83,6 +125,7 @@ interface ProfileDropdownProps {
   currentUser: User | null;
   onSignOut?: () => void;
 }
+
 
 function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, currentUser, onSignOut }: ProfileDropdownProps) {
   const router = useRouter();
@@ -95,7 +138,7 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
     { icon: OrdersIcon, label: "Orders", href: "#" },
     { icon: HeartIcon, label: "Wishlist", href: "#" },
     { icon: ContactIcon, label: "Contact Us", href: "#" },
-    { icon: EditIcon, label: "Edit Profile", href: "#" },
+    // { icon: EditIcon, label: "Edit Profile", href: "#" },
   ];
 
   const dropdownClasses = cn(
@@ -103,6 +146,7 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
     isScrolled ? "bg-white/95 text-neutral-900" : "bg-black/95 text-white",
     isMobile ? "top-full left-0 w-full mt-1" : "top-full"
   );
+
 
   const welcomeBgClass = isScrolled ? "bg-gradient-to-r from-blue-50 to-indigo-50" : "bg-gradient-to-r from-blue-500/10 to-indigo-500/10";
   const welcomeTextClass = isScrolled ? "text-blue-900" : "text-blue-100";
@@ -160,6 +204,7 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
       </AnimatePresence>
     );
   }
+
 
   // If user is signed in, show regular menu with "Log Out"
   return (
@@ -245,6 +290,8 @@ export const Header: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (u) => {
@@ -252,6 +299,24 @@ export const Header: React.FC = () => {
     });
     return () => unsubscribe();
   }, []);
+
+  // ✅ Auto-focus search input when opened
+  useEffect(() => {
+    if (isSearchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isSearchOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!(event.target as Element).closest(".search-container")) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isSearchOpen]);
 
 
   // Lock body scroll when menu is open
@@ -317,8 +382,8 @@ export const Header: React.FC = () => {
       <motion.header
         className={cn(
           "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-          "backdrop-blur-md border-b border-white/[0.02]",
-          "bg-transparent"
+          "backdrop-blur-md border-b border-white/[0.05]",
+          "bg-gradient-to-b from-black via-black/95 to-transparent"
         )}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -327,83 +392,135 @@ export const Header: React.FC = () => {
         <div className="container-custom !px:2 lg:!px-1 py-2 lg:py-3">
           <div className="flex items-center justify-between h-12 lg:h-16 relative">
             {/* Logo */}
-            <motion.div className="flex-shrink-0" whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
-              <a href="#" aria-label="Litch Fashions Studio Home">
-                <Image src="/litch-logo.png" alt="Litch Fashions Logo" width={120} height={40} className="h-8 lg:h-10 w-auto object-contain" priority />
-              </a>
+            <motion.div
+              className="flex-shrink-0 cursor-pointer"
+              whileHover={{ scale: 1.05 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => router.push("/")}
+            >
+              <Image
+                src="/litch-logo.png"
+                alt="Litch Fashions Logo"
+                width={120}
+                height={40}
+                className="h-8 lg:h-10 w-auto object-contain"
+                priority
+              />
             </motion.div>
 
             {/* Desktop Icon Group */}
             <div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
-              {/* Search */}
-              <div className="search-container relative">
-                <motion.div
-                  className={cn("flex items-center transition-all duration-300", isSearchOpen ? "w-64 bg-white/10 backdrop-blur-md rounded-full pl-4 pr-2 py-1" : "w-auto")}
-                >
-                  <AnimatePresence>
-                    {isSearchOpen && (
-                      <motion.form onSubmit={handleSearchSubmit} initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "100%" }} exit={{ opacity: 0, width: 0 }} className="flex-1">
-                        <input
-                          ref={searchInputRef}
-                          type="text"
-                          placeholder="Search products..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          className={cn("w-full bg-transparent border-none outline-none text-sm", isScrolled ? "text-neutral-900 placeholder-neutral-500" : "text-white placeholder-white/60")}
-                        />
-                      </motion.form>
-                    )}
-                  </AnimatePresence>
+              {/* Desktop Icon Group */}
+              <div className="hidden lg:flex items-center gap-x-4 relative">
+                {/* Shop Icon (changes to Search on /shop route) */}
+                {/* Shop / Search Icon */}
+                {/* Shop / Search Icon with expanding bar on /shop */}
+                <div className="relative flex items-center">
+                  {pathname === "/shop" ? (
+                    <motion.div
+                      className="search-container flex items-center transition-all duration-300"
+                      animate={{ width: isSearchOpen ? "20rem" : "auto" }}
+                    >
+                      {/* Search input (only visible when open) */}
+                      <AnimatePresence>
+                        {isSearchOpen && (
+                          <motion.form
+                            onSubmit={(e) => e.preventDefault()}
+                            initial={{ opacity: 0, width: 0 }}
+                            animate={{ opacity: 1, width: "100%" }}
+                            exit={{ opacity: 0, width: 0 }}
+                            transition={{ duration: 0.25 }}
+                            className="flex-1 flex items-center"
+                          >
+                            <input
+                              ref={searchInputRef}
+                              type="text"
+                              placeholder="Search products..."
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              className={cn(
+                                "w-full bg-white/10 backdrop-blur-md border-none outline-none text-sm",
+                                "text-white placeholder-white/70 rounded-full py-1.5 pl-3 pr-2"
+                              )}
+                            />
+                          </motion.form>
+                        )}
+                      </AnimatePresence>
 
-                  <motion.button
+                      {/* Search Icon */}
+                      <motion.button
+                        type="button"
+                        onClick={() => setIsSearchOpen(!isSearchOpen)}
+                        className={cn(
+                          "p-2 rounded-full transition-colors",
+                          isScrolled ? "text-neutral-900 hover:text-neutral-700" : "text-white hover:text-white/80"
+                        )}
+                        aria-label="Search"
+                        whileHover={{ scale: 1.1 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <SearchIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                      </motion.button>
+                    </motion.div>
+                  ) : (
+                    <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
+                      <button
+                        type="button"
+                        className={iconClasses}
+                        aria-label="Shop"
+                        onClick={() => router.push("/shop")}
+                      >
+                        <ShopIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                      </button>
+                      <span className={cn("text-[10px] mt-[2px]", isScrolled ? "text-neutral-800" : "text-white/80")}>
+                        Shop
+                      </span>
+                    </motion.div>
+                  )}
+                </div>
+
+                {/* Wishlist */}
+                <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
+                  <button type="button" className={iconClasses} aria-label="Wishlist">
+                    <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                  </button>
+                  <span className={cn("text-[10px] mt-[1px]", isScrolled ? "text-neutral-800" : "text-white/80")}>Wishlist</span>
+                </motion.div>
+
+                {/* Cart */}
+                <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
+                  <button type="button" className={iconClasses} aria-label="Cart">
+                    <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                  </button>
+                  <span className={cn("text-[10px] mt-[1px]", isScrolled ? "text-neutral-800" : "text-white/80")}>Cart</span>
+                </motion.div>
+
+                {/* Profile */}
+                <motion.div
+                  className="relative flex flex-col items-center"
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ duration: 0.2 }}
+                  onHoverStart={() => setIsProfileDropdownOpen(true)}
+                  onHoverEnd={() => setIsProfileDropdownOpen(false)}
+                >
+                  <button
                     type="button"
-                    onClick={() => setIsSearchOpen(!isSearchOpen)}
-                    className={cn("p-2 rounded-full transition-colors", isScrolled ? "text-neutral-900 hover:text-neutral-700" : "text-white hover:text-white/80")}
-                    aria-label="Search"
-                    whileHover={{ scale: 1.1 }}
-                    transition={{ duration: 0.2 }}
+                    className={iconClasses}
+                    aria-label="Profile"
+                    onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
                   >
-                    <SearchIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                  </motion.button>
+                    <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                  </button>
+                  <span className={cn("text-[10px] mt-[1px]", isScrolled ? "text-neutral-800" : "text-white/80")}>Profile</span>
+
+                  <ProfileDropdown
+                    isOpen={isProfileDropdownOpen}
+                    onClose={() => setIsProfileDropdownOpen(false)}
+                    isScrolled={isScrolled}
+                    currentUser={currentUser}
+                  />
                 </motion.div>
               </div>
-
-              <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }}>
-                <button type="button" className={iconClasses} aria-label="Wishlist">
-                  <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                </button>
-              </motion.div>
-
-              <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }}>
-                <button type="button" className={iconClasses} aria-label="Shopping cart">
-                  <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                </button>
-              </motion.div>
-
-              {/* Profile Icon with Dropdown */}
-              <motion.div
-                className="relative"
-                whileHover={{ scale: 1.1 }}
-                transition={{ duration: 0.2 }}
-                onHoverStart={() => setIsProfileDropdownOpen(true)}
-                onHoverEnd={() => setIsProfileDropdownOpen(false)}
-              >
-                <button
-                  type="button"
-                  className={iconClasses}
-                  aria-label="User profile"
-                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                >
-                  <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                </button>
-
-                <ProfileDropdown
-                  isOpen={isProfileDropdownOpen}
-                  onClose={() => setIsProfileDropdownOpen(false)}
-                  isScrolled={isScrolled}
-                  currentUser={currentUser}
-                />
-              </motion.div>
             </div>
 
             {/* Mobile Menu Button */}
@@ -420,16 +537,15 @@ export const Header: React.FC = () => {
           {isMenuOpen && (
             <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.2 }} className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50">
               <div className="container-custom flex flex-col items-start py-4 relative">
-                {/* Mobile Search */}
+                {/* Mobile Shop Icon */}
                 <div className="w-full mb-4 px-2">
-                  <form onSubmit={handleMobileSearch} className="relative group">
-                    <div className="relative">
-                      <input type="text" placeholder="Search products..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/10 backdrop-blur-md border border-white/30 rounded-full px-4 py-3 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-white/50 transition-all duration-200 pr-12" />
-                      <button type="submit" className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 text-white/80 hover:text-white transition-colors duration-200 hover:bg-white/10 rounded-full" aria-label="Submit search">
-                        <SearchIcon className="h-5 w-5" />
-                      </button>
-                    </div>
-                  </form>
+                  <button
+                    type="button"
+                    className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                  >
+                    <ShopIcon className="h-5 w-5 flex-shrink-0" />
+                    <span>Shop</span>
+                  </button>
                 </div>
 
                 {/* Mobile Menu Items */}

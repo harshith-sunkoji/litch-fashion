@@ -240,21 +240,22 @@ function HoverProductCard({ product, onClick }: { product: Product; onClick: () 
         <div className="flex items-center gap-2 lg:mb-3">
           <span className="text-xs lg:text-sm text-gray-700">Color:</span>
           <div
-            className="w-3 h-3 lg:w-4 lg:h-4 rounded-full border border-gray-300 flex-shrink-0"
-            style={{
-              backgroundColor:
-                product.color.toLowerCase() === "black"
-                  ? "#000000"
+            className={cn(
+              "w-3 h-3 lg:w-4 lg:h-4 rounded-full border border-gray-300 flex-shrink-0",
+              product.color
+                ? product.color.toLowerCase() === "black"
+                  ? "bg-black"
                   : product.color.toLowerCase() === "white"
-                  ? "#FFFFFF"
+                  ? "bg-white"
                   : product.color.toLowerCase() === "red"
-                  ? "#FF0000"
+                  ? "bg-red-500"
                   : product.color.toLowerCase() === "blue"
-                  ? "#0000FF"
+                  ? "bg-blue-600"
                   : product.color.toLowerCase() === "green"
-                  ? "#008000"
-                  : "#6B7280",
-            }}
+                  ? "bg-green-700"
+                  : "bg-gray-400"
+                : "bg-gray-400"
+            )}
           />
           <span className="text-xs lg:text-sm text-gray-700 capitalize truncate">
             {product.color}
