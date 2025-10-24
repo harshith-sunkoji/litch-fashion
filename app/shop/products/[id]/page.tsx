@@ -295,21 +295,21 @@ export default function ProductDetailPage() {
                                         </button>
                                     </div>
                                     {showSizeError && (
-  <motion.p
-    initial={{ opacity: 0, y: -5 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0 }}
-    className="text-red-400 text-sm mb-2 font-medium"
-  >
-    Please select a size
-  </motion.p>
-)}
-<motion.div
-  animate={showSizeError ? { x: [0, -6, 6, -6, 6, 0] } : {}}
-  transition={{ duration: 0.4 }}
-  className="grid grid-cols-4 sm:grid-cols-6 gap-3"
->
-</motion.div>
+                                        <motion.p
+                                            initial={{ opacity: 0, y: -5 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0 }}
+                                            className="text-red-400 text-sm mb-2 font-medium"
+                                        >
+                                            Please select a size
+                                        </motion.p>
+                                    )}
+                                    <motion.div
+                                        animate={showSizeError ? { x: [0, -6, 6, -6, 6, 0] } : {}}
+                                        transition={{ duration: 0.4 }}
+                                        className="grid grid-cols-4 sm:grid-cols-6 gap-3"
+                                    >
+                                    </motion.div>
 
                                     <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
                                         {Object.entries(product.sizes)
@@ -362,17 +362,17 @@ export default function ProductDetailPage() {
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
                                     onClick={async () => {
-  if (!selectedSize) {
-    setShowSizeError(true);
-    setTimeout(() => setShowSizeError(false), 1500);
-    return;
-  }
-  const user = auth.currentUser;
-  if (!user) return router.push("/signin");
-  await addToCart(user.uid, product, selectedSize, quantity);
-  setButtonText("Go to Cart");
-  router.push("/cart");
-}}
+                                        if (!selectedSize) {
+                                            setShowSizeError(true);
+                                            setTimeout(() => setShowSizeError(false), 1500);
+                                            return;
+                                        }
+                                        const user = auth.currentUser;
+                                        if (!user) return router.push("/signin");
+                                        await addToCart(user.uid, product, selectedSize, quantity);
+                                        setButtonText("Go to Cart");
+                                        router.push("/cart");
+                                    }}
 
                                     className="flex-1 px-8 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-black rounded-2xl font-bold text-lg hover:from-amber-400 hover:to-orange-400 transition-all duration-200 shadow-lg shadow-amber-500/25"
                                 >

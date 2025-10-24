@@ -901,7 +901,7 @@ export default function ShopPage() {
                       // Don't navigate if wishlist button was clicked
                       const target = e.target;
                       if (!(target instanceof HTMLElement) || !target.closest('.wishlist-btn')) {
-                        router.push(`/products/${product.id}`);
+                        router.push(`/shop/products/${product.id}`);
                       }
                     }}
                   >
