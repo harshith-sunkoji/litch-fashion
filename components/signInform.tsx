@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { sendPasswordResetEmail } from "firebase/auth"
-
+import { Eye, EyeOff, Check, X } from "lucide-react"
 
 export default function AuthCard(): JSX.Element {
   const router = useRouter()
@@ -42,6 +42,9 @@ export default function AuthCard(): JSX.Element {
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
   const [identifier, setIdentifier] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
 
   // validation states
   const [pwValid, setPwValid] = useState<boolean>(false)
@@ -52,6 +55,34 @@ export default function AuthCard(): JSX.Element {
   const [resetError, setResetError] = useState("")
   const [resetMessage, setResetMessage] = useState("")
 
+
+  function getPasswordFeedback(password: string, email: string, userName: string) {
+    const hasLength = password.length >= 8;
+    const hasNumberOrSymbol = /[\d!@#$%^&*(),.?":{}|<>_\-\\[\]\/;'+=~`]/.test(password);
+    const containsNameOrEmail =
+      userName && password.toLowerCase().includes(userName.toLowerCase()) ||
+      email && password.toLowerCase().includes(email.toLowerCase());
+    const strengthScore =
+      (hasLength ? 1 : 0) + (hasNumberOrSymbol ? 1 : 0) + (!containsNameOrEmail ? 1 : 0);
+
+    let strengthLabel = "weak";
+    let strengthColor = "text-red-500";
+    if (strengthScore === 2) {
+      strengthLabel = "medium";
+      strengthColor = "text-yellow-500";
+    } else if (strengthScore === 3) {
+      strengthLabel = "strong";
+      strengthColor = "text-green-500";
+    }
+
+    return {
+      hasLength,
+      hasNumberOrSymbol,
+      containsNameOrEmail,
+      strengthLabel,
+      strengthColor,
+    };
+  }
 
   useEffect(() => {
     let mounted = true
@@ -64,6 +95,23 @@ export default function AuthCard(): JSX.Element {
     }
   }, [router])
 
+  // Handle back button navigation when not logged in
+  useEffect(() => {
+    const handlePopState = () => {
+      // If user is not logged in, redirect them home
+      if (!auth.currentUser) {
+        router.push("/");
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [router]);
+
+
   // Password validation
   useEffect(() => {
     const ok = passwordMeetsStandard(password)
@@ -74,9 +122,16 @@ export default function AuthCard(): JSX.Element {
   // Confirm validation
   useEffect(() => {
     if (mode === "signup") {
-      setMatchError(confirm && password !== confirm ? "Passwords do not match" : "")
-    } else setMatchError("")
-  }, [password, confirm, mode])
+      const ok = passwordMeetsStandard(password)
+      setPwValid(ok)
+      setPwError(password && !ok ? "Password does not meet the standard" : "")
+    } else {
+      // In signin mode, always consider password valid
+      setPwValid(true)
+      setPwError("")
+    }
+  }, [password, mode])
+
 
   // ✅ Google Sign-In (optimized for 1 read)
   const handleGoogle = async (): Promise<void> => {
@@ -301,16 +356,95 @@ export default function AuthCard(): JSX.Element {
 
               <div>
                 <Label htmlFor="password" className="mb-2">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-black"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? (
+                      <Eye className="w-5 h-5 transition-all duration-150" />
+                    ) : (
+                      <EyeOff className="w-5 h-5 transition-all duration-150" />
+                    )}
+                  </button>
+                  {/* ✅ Live Password Rules */}
+                  {mode === "signup" && password && (
+                    (() => {
+                      const feedback = getPasswordFeedback(password, email, userName);
+                      return (
+                        <div className="mt-2 text-xs space-y-1">
+                          {/* Strength line */}
+                          <div className="flex items-center gap-1">
+                            {feedback.strengthLabel === "weak" ? (
+                              <X size={12} className="text-red-500" />
+                            ) : (
+                              <Check size={12} className="text-green-500" />
+                            )}
+                            <span>
+                              Password strength:{" "}
+                              <span className={`font-medium ${feedback.strengthColor}`}>
+                                {feedback.strengthLabel}
+                              </span>
+                            </span>
+                          </div>
+
+                          {/* Rule 1 */}
+                          <div className="flex items-center gap-1">
+                            {!feedback.containsNameOrEmail ? (
+                              <Check size={12} className="text-green-500" />
+                            ) : (
+                              <X size={12} className="text-red-500" />
+                            )}
+                            <span
+                              className={!feedback.containsNameOrEmail ? "text-teal-400" : "text-red-400"}
+                            >
+                              Cannot contain your name or email address
+                            </span>
+                          </div>
+
+                          {/* Rule 2 */}
+                          <div className="flex items-center gap-1">
+                            {feedback.hasLength ? (
+                              <Check size={12} className="text-green-500" />
+                            ) : (
+                              <X size={12} className="text-red-500" />
+                            )}
+                            <span className={feedback.hasLength ? "text-teal-400" : "text-red-400"}>
+                              At least 8 characters
+                            </span>
+                          </div>
+
+                          {/* Rule 3 */}
+                          <div className="flex items-center gap-1">
+                            {feedback.hasNumberOrSymbol ? (
+                              <Check size={12} className="text-green-500" />
+                            ) : (
+                              <X size={12} className="text-red-500" />
+                            )}
+                            <span className={feedback.hasNumberOrSymbol ? "text-teal-400" : "text-red-400"}>
+                              Contains a number or symbol
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  )}
+                </div>
+
                 {pwError && <p className="text-sm text-destructive mt-1">{pwError}</p>}
               </div>
+
 
               {mode === "signin" && (
                 <div className="text-right mt-1">
@@ -327,14 +461,29 @@ export default function AuthCard(): JSX.Element {
               {mode === "signup" && (
                 <div>
                   <Label htmlFor="confirm" className="mb-2">Confirm Password</Label>
-                  <Input
-                    id="confirm"
-                    type="password"
-                    placeholder="Re-enter password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    required
-                  />
+                  <div className="relative">
+                    <Input
+                      id="confirm"
+                      type={showConfirmPassword ? "text" : "password"}
+                      placeholder="Re-enter password"
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                      required
+                      className="pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-black"
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    >
+                      {showConfirmPassword ? (
+                        <Eye className="w-5 h-5 transition-all duration-150" />
+                      ) : (
+                        <EyeOff className="w-5 h-5 transition-all duration-150" />
+                      )}
+                    </button>
+                  </div>
                   {matchError && <p className="text-sm text-destructive mt-1">{matchError}</p>}
                 </div>
               )}

@@ -86,7 +86,7 @@ export function FeaturedProducts() {
   }, [])
 
   const handleProductClick = (id: string) => {
-    router.push(`/products/${id}`)
+    router.push(`/shop/products/${id}`)
   }
 
   if (loading) {

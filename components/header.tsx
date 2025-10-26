@@ -137,7 +137,6 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
 
   const menuItems = [
     { icon: OrdersIcon, label: "Orders", href: "#" },
-    { icon: HeartIcon, label: "Wishlist", href: "#" },
     { icon: ContactIcon, label: "Contact Us", href: "#" },
     // { icon: EditIcon, label: "Edit Profile", href: "#" },
   ];
@@ -452,13 +451,31 @@ export const Header: React.FC = () => {
                   )}
                 </div>
 
-                {/* Wishlist */}
-                <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
-                  <button type="button" className={iconClasses} aria-label="Wishlist">
-                    <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                  </button>
-                  <span className={cn("text-[10px] mt-[1px]", isScrolled ? "text-neutral-800" : "text-white/80")}>Wishlist</span>
-                </motion.div>
+                {/* Wishlist (Hidden on /wishlist page) */}
+                {pathname !== "/wishlist" && (
+                  <motion.div
+                    whileHover={{ scale: 1.05 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex flex-col items-center"
+                  >
+                    <button
+                      type="button"
+                      className={iconClasses}
+                      aria-label="Wishlist"
+                      onClick={() => router.push("/wishlist")}
+                    >
+                      <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                    </button>
+                    <span
+                      className={cn(
+                        "text-[10px] mt-[1px]",
+                        isScrolled ? "text-neutral-800" : "text-white/80"
+                      )}
+                    >
+                      Wishlist
+                    </span>
+                  </motion.div>
+                )}
 
                 {/* Cart */}
                 <motion.div
@@ -525,47 +542,74 @@ export const Header: React.FC = () => {
         {/* Mobile Menu Panel */}
         <AnimatePresence>
           {isMenuOpen && (
-            <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.2 }} className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50">
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.2 }}
+              className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50"
+            >
               <div className="container-custom flex flex-col items-start py-4 relative">
-                {/* Mobile Shop Icon */}
-                <a href="/shop">
-                <div className="w-full mb-4 px-2">
+                {/* Mobile Shop */}
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    router.push("/shop");
+                  }}
+                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                >
+                  <ShopIcon className="h-5 w-5 flex-shrink-0" />
+                  <span>Shop</span>
+                </button>
+
+                {/* Wishlist */}
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    router.push("/wishlist");
+                  }}
+                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                >
+                  <HeartIcon className="h-5 w-5 flex-shrink-0" />
+                  <span>Wishlist</span>
+                </button>
+
+                {/* Cart */}
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    router.push("/cart");
+                  }}
+                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                >
+                  <ShoppingCartIcon className="h-5 w-5 flex-shrink-0" />
+                  <span>Cart</span>
+                </button>
+
+                {/* Profile Dropdown */}
+                <div className="relative w-full">
                   <button
                     type="button"
+                    onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
                     className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
                   >
-                    <ShopIcon className="h-5 w-5 flex-shrink-0" />
-                    <span>Shop</span>
+                    <UserIcon className="h-5 w-5 flex-shrink-0" />
+                    <span>Profile</span>
                   </button>
-                </div>
-                </a>
 
-                {/* Mobile Menu Items */}
-                <div className="w-full space-y-1 px-2">
-                  <a href="#" className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200" onClick={() => setIsMenuOpen(false)}>
-                    <HeartIcon className="h-5 w-5 flex-shrink-0" />
-                    <span>Wishlist</span>
-                  </a>
-
-                  <a href="#" className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200" onClick={() => setIsMenuOpen(false)}>
-                    <ShoppingCartIcon className="h-5 w-5 flex-shrink-0" />
-                    <span>Cart</span>
-                  </a>
-
-                  {/* Mobile Profile with Dropdown */}
-                  <div className="relative w-full">
-                    <button type="button" onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)} className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200">
-                      <UserIcon className="h-5 w-5 flex-shrink-0" />
-                      <span>Profile</span>
-                    </button>
-
-                    <ProfileDropdown isOpen={isProfileDropdownOpen} onClose={() => setIsProfileDropdownOpen(false)} isScrolled={isScrolled} isMobile={true} currentUser={currentUser} />
-                  </div>
+                  <ProfileDropdown
+                    isOpen={isProfileDropdownOpen}
+                    onClose={() => setIsProfileDropdownOpen(false)}
+                    isScrolled={isScrolled}
+                    isMobile={true}
+                    currentUser={currentUser}
+                  />
                 </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
+
       </motion.header>
 
       {/* Background Overlay */}

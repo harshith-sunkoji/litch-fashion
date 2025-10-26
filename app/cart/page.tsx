@@ -19,11 +19,7 @@ export default function CartPage() {
       const user = auth.currentUser;
       if (!user) return router.push("/signin");
       try {
-        const cartRef = doc(firestore, "carts", user.uid);
-        const cartSnap = await getDoc(cartRef);
-        if (cartSnap.exists()) {
-          setCartItems(cartSnap.data().items || []);
-        }
+        const userRef = doc(firestore, "users", user.uid);
       } catch (err) {
         console.error("Error loading cart:", err);
       } finally {
@@ -37,10 +33,10 @@ export default function CartPage() {
   const handleQuantityChange = async (productId: string, size: string, delta: number) => {
     const user = auth.currentUser;
     if (!user) return;
-    const cartRef = doc(firestore, "carts", user.uid);
-    const cartSnap = await getDoc(cartRef);
-    if (cartSnap.exists()) {
-      const data = cartSnap.data();
+    const userRef = doc(firestore, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      const data = userSnap.data();
       const updated = data.items.map((item: any) => {
         if (item.productId === productId && item.selectedSize === size) {
           return { ...item, quantity: Math.max(1, item.quantity + delta) };
@@ -48,22 +44,28 @@ export default function CartPage() {
         return item;
       });
       setCartItems(updated);
-      await updateDoc(cartRef, { items: updated });
+      await updateDoc(userRef, {
+        items: updated,
+        cartUpdatedAt: new Date(),
+      });
     }
   };
 
   const handleRemove = async (productId: string, size: string) => {
     const user = auth.currentUser;
     if (!user) return;
-    const cartRef = doc(firestore, "carts", user.uid);
-    const cartSnap = await getDoc(cartRef);
-    if (cartSnap.exists()) {
-      const data = cartSnap.data();
+    const userRef = doc(firestore, "users", user.uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      const data = userSnap.data();
       const filtered = data.items.filter(
         (item: any) => !(item.productId === productId && item.selectedSize === size)
       );
       setCartItems(filtered);
-      await updateDoc(cartRef, { items: filtered });
+      await updateDoc(userRef, {
+        items: filtered,
+        cartUpdatedAt: new Date(),
+      });
     }
   };
 
