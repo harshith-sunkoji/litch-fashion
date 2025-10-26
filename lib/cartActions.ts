@@ -19,50 +19,64 @@ export async function addToCart(
   selectedSize: string,
   quantity: number
 ) {
-  const cartRef = doc(firestore, "carts", userId);
+  if (!userId) {
+    throw new Error("User not logged in");
+  }
+
+  const cartRef = doc(firestore, "users", userId);
   const cartSnap = await getDoc(cartRef);
 
-  // 🧩 New item structure
+  // 🧩 Define new item structure
   const newItem = {
     id: product.id,
     name: product.name,
     size: selectedSize,
     quantity,
-    price: product.mrp, // main MRP price
+    color: product.color || "",
+    clothType: product.clothType || "",
+    availability: product.availability || "",
+    subCategory: product.subCategory || "",
+    discountPercent: product.discountPercent || 0,
+    price: product.mrp,
     image: product.images?.[0] || "",
     timestamp: Date.now(),
   };
 
-  // ✅ If cart exists → check for existing product + size
+  // ✅ If the user already has a cart
   if (cartSnap.exists()) {
     const cartData = cartSnap.data();
-    const existingItemIndex = cartData.items?.findIndex(
+
+    // Ensure cartData.items is always an array
+    const currentItems = Array.isArray(cartData.items) ? cartData.items : [];
+
+    // Check if the item (same product + size) already exists
+    const existingItemIndex = currentItems.findIndex(
       (item: any) => item.id === product.id && item.size === selectedSize
     );
 
     if (existingItemIndex > -1) {
-      // 🧮 Increase quantity but max 10 limit
-      cartData.items[existingItemIndex].quantity = Math.min(
+      currentItems[existingItemIndex].quantity = Math.min(
         10,
-        cartData.items[existingItemIndex].quantity + quantity
+        currentItems[existingItemIndex].quantity + quantity
       );
+
       await updateDoc(cartRef, {
-        items: cartData.items,
-        updatedAt: new Date(),
+        items: currentItems,
+        cartUpdatedAt: new Date(),
       });
     } else {
-      // 🆕 Add new item to existing cart
+      // 🆕 Add new item
       await updateDoc(cartRef, {
-        items: [...cartData.items, newItem],
-        updatedAt: new Date(),
+        items: [...currentItems, newItem],
+        cartUpdatedAt: new Date(),
       });
     }
   } else {
-    // 🛒 Create new cart document if not exists
+    // 🛒 Create a new cart document for the user
     await setDoc(cartRef, {
       userId,
       items: [newItem],
-      updatedAt: new Date(),
+      cartUpdatedAt: new Date(),
     });
   }
 }
