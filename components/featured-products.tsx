@@ -8,6 +8,7 @@ import { collection, getDocs, query, where, limit } from "firebase/firestore"
 import { firestore } from "@/lib/firebaseConfig"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
+import router from "next/router"
 
 interface Product {
   id: string
@@ -86,7 +87,7 @@ export function FeaturedProducts() {
   }, [])
 
   const handleProductClick = (id: string) => {
-    router.push(`/products/${id}`)
+    router.push(`shop/products/${id}`)
   }
 
   if (loading) {
@@ -165,6 +166,16 @@ export function FeaturedProducts() {
             ))}
           </motion.div>
         )}
+         <div className="flex justify-center mt-8">
+    <motion.button
+      onClick={() => router.push("/shop")}
+      className="px-6 py-3 bg-black text-white  font-semibold text-lg hover:bg-gray-800 transition-all duration-200"
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
+    >
+      View All Products
+    </motion.button>
+  </div>
       </div>
     </section>
   )
@@ -294,8 +305,13 @@ function HoverProductCard({ product, onClick }: { product: Product; onClick: () 
             </div>
             {product.rating > 0 && <span className="text-xs text-gray-500">{product.rating.toFixed(1)}</span>}
           </div>
+ 
+
         </div>
+        
       </div>
+      
     </div>
+    
   )
 }

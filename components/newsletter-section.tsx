@@ -1,30 +1,52 @@
 "use client"
 
-import type React from "react"
 import { useState } from "react"
 import { motion } from "framer-motion"
 import { Check, Mail } from "lucide-react"
 import { Reveal } from "./reveal"
 import { BlurPanel } from "./blur-panel"
 import { AnimatedText } from "./animated-text"
+import { firestore } from "@/lib/firebaseConfig"
+import { doc, updateDoc, arrayUnion, getDoc, setDoc } from "firebase/firestore"
 
-export function NewsletterSection() {
+export function RegisterSection() {
   const [email, setEmail] = useState("")
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isValid, setIsValid] = useState(true)
+  const [loading, setLoading] = useState(false)
 
-  const validateEmail = (email: string) => {
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    return re.test(email)
-  }
+  const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (validateEmail(email)) {
-      setIsSubmitted(true)
-      setIsValid(true)
-    } else {
+    if (!validateEmail(email)) {
       setIsValid(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      const mainDocRef = doc(firestore, "mainDocs", "registrations")
+      const docSnap = await getDoc(mainDocRef)
+
+      if (docSnap.exists()) {
+        await updateDoc(mainDocRef, {
+          emails: arrayUnion(email),
+        })
+      } else {
+        await setDoc(mainDocRef, {
+          emails: [email],
+        })
+      }
+
+      setIsSubmitted(true)
+      setEmail("")
+      setIsValid(true)
+    } catch (err) {
+      console.error("Error saving email:", err)
+      setIsValid(false)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -33,16 +55,16 @@ export function NewsletterSection() {
       <div className="container-custom">
         <Reveal>
           <div className="max-w-2xl mx-auto">
-            <BlurPanel className="p-8 lg:p-12 bg-white/40 backdrop-blur-md grain-texture">
+            <BlurPanel className="bg-white/40 backdrop-blur-md grain-texture">
               <div className="text-center mb-8">
                 <h2 className="text-3xl lg:text-4xl font-bold text-neutral-900 mb-4">
-                  <AnimatedText text="Stay ahead of " delay={0.2} />
+                  <AnimatedText text="Register to get " delay={0.2} />
                   <span className="italic font-light">
-                    <AnimatedText text="quiet luxury." delay={0.5} />
+                    <AnimatedText text="latest updates." delay={0.5} />
                   </span>
                 </h2>
                 <p className="text-lg text-neutral-600">
-                  Be the first to discover new collections, design insights, and exclusive access to limited pieces.
+                  Be the first to know about new collections, offers, and exclusive updates.
                 </p>
               </div>
 
@@ -82,8 +104,9 @@ export function NewsletterSection() {
                     className="w-full bg-neutral-900 text-white py-4 rounded-full font-medium hover:bg-neutral-800 transition-all duration-200"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
+                    disabled={loading}
                   >
-                    Subscribe to Newsletter
+                    {loading ? "Registering..." : "Register"}
                   </motion.button>
                 </form>
               ) : (
@@ -96,21 +119,14 @@ export function NewsletterSection() {
                   <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Check size={24} className="text-green-600" />
                   </div>
-                  <h3 className="text-xl font-semibold text-neutral-900 mb-2">Welcome to Litch Fashions</h3>
+                  <h3 className="text-xl font-semibold text-neutral-900 mb-2">
+                    Successfully Registered!
+                  </h3>
                   <p className="text-neutral-600">
-                    Thank you for subscribing. You'll receive our next newsletter with exclusive insights and new
-                    arrivals.
+                    Thank you for registering. You’ll now receive the latest updates, offers, and exclusive news.
                   </p>
                 </motion.div>
               )}
-
-              <p className="text-xs text-neutral-500 text-center mt-6">
-                We respect your privacy. Unsubscribe at any time. Read our{" "}
-                <a href="#" className="underline hover:text-neutral-700 transition-colors">
-                  Privacy Policy
-                </a>
-                .
-              </p>
             </BlurPanel>
           </div>
         </Reveal>
