@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import Header from "@/components/header";
 
 import { onAuthStateChanged, User, signOut as firebaseSignOut } from "firebase/auth";
+import React from "react";
 
 interface Product {
   id: string;
@@ -158,11 +159,32 @@ export default function ShopPage() {
   const [availableSubCategories, setAvailableSubCategories] = useState<
     string[]
   >([]);
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
+  categories: false,
+  subCategories: false,
+  colors: false,
+  clothTypes: false,
+  sizes: false,
+  tags: false
+});
   const [seenProductIds, setSeenProductIds] = useState<Set<string>>(new Set());
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [userWishlist, setUserWishlist] = useState<string[]>([]);
   const router = useRouter();
+useEffect(() => {
+  const handleResize = () => {
+    if (window.innerWidth >= 1024) {
+      setShowFilters(true) // large screens (lg: 1024px and up)
+    } else {
+      setShowFilters(false) // small screens
+    }
+  }
 
+  handleResize() // Run on first render
+  window.addEventListener("resize", handleResize)
+
+  return () => window.removeEventListener("resize", handleResize)
+}, [])
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
       setCurrentUser(u);
@@ -187,7 +209,49 @@ export default function ShopPage() {
     tags: [],
     rating: 0,
   });
+const toggleSection = (section: string) => {
+  setExpandedSections(prev => ({
+    ...prev,
+    [section]: !prev[section]
+  }));
+};
+const FilterSection = ({
+  title,
+  children,
+  sectionKey,
+  maxItems = 5
+}: {
+  title: string;
+  children: React.ReactNode;
+  sectionKey: string;
+  maxItems?: number;
+}) => {
+  const isExpanded = expandedSections[sectionKey];
+  const childrenArray = React.Children.toArray(children);
+  const displayChildren = isExpanded ? childrenArray : childrenArray.slice(0, maxItems);
+  const canExpand = childrenArray.length > maxItems;
 
+  return (
+    <div className="border-b border-gray-700 pb-4 mb-4">
+      <div className="flex justify-between items-center mb-3">
+        <h3 className="font-semibold text-white text-sm lg:text-base">
+          {title}
+        </h3>
+        {canExpand && (
+          <button
+            onClick={() => toggleSection(sectionKey)}
+            className="text-amber-500 hover:text-amber-400 text-3xl"
+          >
+            {isExpanded ? '−' : '+'}
+          </button>
+        )}
+      </div>
+      <div className="space-y-2">
+        {displayChildren}
+      </div>
+    </div>
+  );
+};
   // Load user's wishlist from Firestore
   const loadUserWishlist = async (userId: string) => {
     try {
@@ -589,21 +653,6 @@ export default function ShopPage() {
     });
   };
 
-  const FilterSection = ({
-    title,
-    children,
-  }: {
-    title: string;
-    children: React.ReactNode;
-  }) => (
-    <div className="border-b border-gray-700 pb-4 mb-4">
-      <h3 className="font-semibold text-white mb-3 text-sm lg:text-base">
-        {title}
-      </h3>
-      {children}
-    </div>
-  );
-  
   const toTitleCase = (str: string) =>
     str.replace(
       /\w\S*/g,
@@ -612,7 +661,7 @@ export default function ShopPage() {
 
   if (loading) {
     return (
-      <section className="h-screen bg-black flex flex-col justify-center items-center text-center px-4">
+      <section className="h-screen bg-white flex flex-col justify-center items-center text-center px-4">
         <div className="relative w-16 h-16 flex items-center justify-center">
           <div className="absolute inset-0 border-t-4 border-amber-500 rounded-full blur-[1px]" />
           <div className="absolute inset-2 border-t-4 border-white/10 rounded-full" />
@@ -632,20 +681,20 @@ export default function ShopPage() {
   return (
     <>
       <Header />
-      <section className="min-h-screen py-4 lg:py-18 bg-black text-white">
-        <div className="px-2 sm:px-4 lg:px-6 mx-auto max-w-7xl">
+      <section className="min-h-screen py-4 lg:py-18 bg-gray-300 text-white">
+        <div className="px-2 sm:px-4 lg:px-6 mx-auto max-w-8xl">
           {/* Mobile Filter Bar */}
           <div className="lg:hidden fixed bottom-4 left-4 right-4 z-50 flex gap-2">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex-1 bg-amber-500 text-black py-3 rounded-lg font-semibold flex items-center justify-center gap-2 shadow-lg"
+              className="flex-1 bg-amber-500 text-black py-1 rounded-lg font-semibold flex items-center justify-center gap-2 shadow-lg"
             >
               {showFilters ? "Hide Filters" : "Show Filters"}
-              {activeFiltersCount > 0 && (
+              {/* {activeFiltersCount > 0 && (
                 <span className="bg-black text-amber-500 rounded-full w-6 h-6 text-xs flex items-center justify-center">
                   {activeFiltersCount}
                 </span>
-              )}
+              )} */}
             </button>
             <select
               value={sortOption}
@@ -675,7 +724,7 @@ export default function ShopPage() {
 
               <button
                 onClick={clearAllFilters}
-                className="px-4 py-2 border border-gray-600 rounded-lg hover:bg-gray-800 transition-colors text-sm lg:text-base"
+                className="px-4 py-2 border border-gray-600 rounded-lg hover:bg-gray-800 transition-colors text-sm lg:text-base bg-black"
               >
                 Clear All
               </button>
@@ -704,19 +753,19 @@ export default function ShopPage() {
                 />
 
                 {/* Filters Panel */}
-                <div className="lg:w-80 bg-gray-900 rounded-xl p-4 lg:p-6 h-fit lg:sticky lg:top-24 max-h-[80vh] overflow-y-auto fixed lg:relative inset-4 lg:inset-auto bottom-20 lg:bottom-auto z-50">
+                <div className="lg:w-80 bg-gray-900 rounded-xl p-4 lg:p-6 h-fit lg:sticky lg:top-24 max-h-[84vh] overflow-y-auto fixed lg:relative inset-4 lg:inset-auto bottom-20 lg:bottom-auto z-50">
                   <div className="flex justify-between items-center mb-4 lg:mb-6">
                     <h2 className="text-lg lg:text-xl font-bold">Filters</h2>
                     <div className="flex gap-2">
                       <button
                         onClick={clearAllFilters}
-                        className="text-sm text-amber-500 hover:text-amber-400"
+                        className="text-sm text-amber-500 hover:text-amber-400 bg"
                       >
                         Clear All
                       </button>
                       <button
                         onClick={() => setShowFilters(false)}
-                        className="lg:hidden text-gray-400 hover:text-white"
+                        className="lg:hidden text-gray-400 hover:text-black"
                       >
                         ✕
                       </button>
@@ -724,168 +773,101 @@ export default function ShopPage() {
                   </div>
 
                   {/* Categories */}
-                  <FilterSection title="Categories">
-                    <div className="space-y-2 max-h-32 lg:max-h-40 overflow-y-auto">
-                      {PREDEFINED_FILTERS.categories.map((category) => (
-                        <label
-                          key={category}
-                          className="flex items-center gap-3 cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={filters.categories.includes(category)}
-                            onChange={() =>
-                              handleCheckboxChange("categories", category)
-                            }
-                            className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
-                          />
-                          <span className="text-sm capitalize">{category}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </FilterSection>
+                 <FilterSection title="Categories" sectionKey="categories" maxItems={5}>
+  {PREDEFINED_FILTERS.categories.map((category) => (
+    <label key={category} className="flex items-center gap-3 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={filters.categories.includes(category)}
+        onChange={() => handleCheckboxChange("categories", category)}
+        className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
+      />
+      <span className="text-sm capitalize">{category}</span>
+    </label>
+  ))}
+</FilterSection>
 
                   {/* Sub Categories */}
-                  {availableSubCategories.length > 0 && (
-                    <FilterSection title="Sub Categories">
-                      <div className="space-y-2 max-h-32 lg:max-h-40 overflow-y-auto">
-                        {availableSubCategories.map((subCategory) => (
-                          <label
-                            key={subCategory}
-                            className="flex items-center gap-3 cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={filters.subCategories.includes(
-                                subCategory
-                              )}
-                              onChange={() =>
-                                handleCheckboxChange(
-                                  "subCategories",
-                                  subCategory
-                                )
-                              }
-                              className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
-                            />
-                            <span className="text-sm capitalize">
-                              {subCategory}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    </FilterSection>
-                  )}
+                 {availableSubCategories.length > 0 && (
+  <FilterSection title="Sub Categories" sectionKey="subCategories" maxItems={5}>
+    {availableSubCategories.map((subCategory) => (
+      <label key={subCategory} className="flex items-center gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={filters.subCategories.includes(subCategory)}
+          onChange={() => handleCheckboxChange("subCategories", subCategory)}
+          className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
+        />
+        <span className="text-sm capitalize">{subCategory}</span>
+      </label>
+    ))}
+  </FilterSection>
+)}
 
                   {/* Colors */}
-                  <FilterSection title="Colors">
-                    <div className="space-y-2 max-h-32 lg:max-h-40 overflow-y-auto">
-                      {PREDEFINED_FILTERS.colors.map((color) => (
-                        <label
-                          key={color}
-                          className="flex items-center gap-3 cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={filters.colors.includes(color)}
-                            onChange={() =>
-                              handleCheckboxChange("colors", color)
-                            }
-                            className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
-                          />
-                          <span className="text-sm capitalize">{color}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </FilterSection>
+             <FilterSection title="Colors" sectionKey="colors" maxItems={0}>
+  {PREDEFINED_FILTERS.colors.map((color) => (
+    <label key={color} className="flex items-center gap-3 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={filters.colors.includes(color)}
+        onChange={() => handleCheckboxChange("colors", color)}
+        className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
+      />
+      <span className="text-sm capitalize">{color}</span>
+    </label>
+  ))}
+</FilterSection>
 
                   {/* Cloth Types */}
-                  <FilterSection title="Cloth Material">
-                    <div className="space-y-2 max-h-32 lg:max-h-40 overflow-y-auto">
-                      {PREDEFINED_FILTERS.clothTypes.map((clothType) => (
-                        <label
-                          key={clothType}
-                          className="flex items-center gap-3 cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={filters.clothTypes.includes(clothType)}
-                            onChange={() =>
-                              handleCheckboxChange("clothTypes", clothType)
-                            }
-                            className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
-                          />
-                          <span className="text-sm capitalize">
-                            {clothType}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </FilterSection>
+                 <FilterSection title="Cloth Material" sectionKey="clothTypes" maxItems={0}>
+  {PREDEFINED_FILTERS.clothTypes.map((clothType) => (
+    <label key={clothType} className="flex items-center gap-3 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={filters.clothTypes.includes(clothType)}
+        onChange={() => handleCheckboxChange("clothTypes", clothType)}
+        className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
+      />
+      <span className="text-sm capitalize">{clothType}</span>
+    </label>
+  ))}
+</FilterSection>
 
-                  {/* Sizes */}
-                  <FilterSection title="Sizes">
-                    <div className="flex flex-wrap gap-2">
-                      {PREDEFINED_FILTERS.sizes.map((size) => (
-                        <label
-                          key={size}
-                          className="flex items-center gap-2 cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={filters.sizes.includes(size)}
-                            onChange={() => handleCheckboxChange("sizes", size)}
-                            className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
-                          />
-                          <span className="text-sm">{size}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </FilterSection>
+<FilterSection title="Sizes" sectionKey="sizes" maxItems={0}>
+  <div className="flex flex-wrap gap-2">
+    {PREDEFINED_FILTERS.sizes.map((size) => (
+      <label key={size} className="flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={filters.sizes.includes(size)}
+          onChange={() => handleCheckboxChange("sizes", size)}
+          className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
+        />
+        <span className="text-sm">{size}</span>
+      </label>
+    ))}
+  </div>
+</FilterSection>
 
                   {/* Tags */}
-                  <FilterSection title="Tags">
-                    <div className="flex flex-wrap gap-2">
-                      {PREDEFINED_FILTERS.tags.map((tag) => (
-                        <label
-                          key={tag}
-                          className="flex items-center gap-2 cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={filters.tags.includes(tag)}
-                            onChange={() => handleCheckboxChange("tags", tag)}
-                            className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
-                          />
-                          <span className="text-sm capitalize">{tag}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </FilterSection>
+                  <FilterSection title="Tags" sectionKey="tags" maxItems={0}>
+  <div className="flex flex-wrap gap-2">
+    {PREDEFINED_FILTERS.tags.map((tag) => (
+      <label key={tag} className="flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={filters.tags.includes(tag)}
+          onChange={() => handleCheckboxChange("tags", tag)}
+          className="rounded border-gray-600 bg-gray-700 text-amber-500 focus:ring-amber-500 w-4 h-4"
+        />
+        <span className="text-sm capitalize">{tag}</span>
+      </label>
+    ))}
+  </div>
+</FilterSection>
 
-                  {/* Rating */}
-                  <FilterSection title="Minimum Rating">
-                    <div className="flex gap-1 lg:gap-2 flex-wrap">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          onClick={() =>
-                            handleFilterChange(
-                              "rating",
-                              filters.rating === star ? 0 : star
-                            )
-                          }
-                          className={cn(
-                            "px-2 lg:px-3 py-1 rounded-full text-xs lg:text-sm transition-colors",
-                            filters.rating >= star
-                              ? "bg-amber-500 text-black"
-                              : "bg-gray-700 text-white hover:bg-gray-600"
-                          )}
-                        >
-                          {star}+ ⭐
-                        </button>
-                      ))}
-                    </div>
-                  </FilterSection>
+                
                 </div>
               </>
             )}
@@ -896,7 +878,8 @@ export default function ShopPage() {
                 {products.map((product) => (
                   <div
                     key={product.id}
-                    className="bg-white text-black rounded-lg lg:rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all cursor-pointer relative group"
+                    className="bg-white text-black overflow-hidden shadow-lg hover:shadow-2xl transition-all cursor-pointer relative group"
+
                     onClick={(e) => {
                       // Don't navigate if wishlist button was clicked
                       const target = e.target;
@@ -919,7 +902,7 @@ export default function ShopPage() {
                         className={`wishlist-btn absolute top-1 lg:top-2 right-1 lg:right-2 w-6 h-6 lg:w-7 lg:h-7 rounded-full flex items-center justify-center transition-all ${
                           product.isWishlisted 
                             ? 'bg-red-500 text-white' 
-                            : 'bg-white/80 text-gray-600 hover:bg-white hover:text-red-500'
+                            : 'bg-black/80 text-white hover:bg-red-500 hover:text-red-500'
                         }`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -971,6 +954,21 @@ export default function ShopPage() {
                           </>
                         )}
                       </div>
+                                <div className="hidden sm:flex items-center gap-1">
+            <div className="flex">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <svg
+                  key={star}
+                  className={`w-3 h-3 ${star <= Math.floor(product.rating || 0) ? "text-yellow-400 fill-current" : "text-gray-300"}`}
+                  viewBox="0 0 20 20"
+                >
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              ))}
+            </div>
+            {product.rating > 0 && <span className="text-xs text-gray-500">{product.rating.toFixed(1)}</span>}
+          </div>
+ 
                     </div>
                   </div>
                 ))}
