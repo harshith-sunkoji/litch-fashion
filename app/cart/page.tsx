@@ -15,20 +15,34 @@ export default function CartPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const fetchCart = async () => {
-      const user = auth.currentUser;
-      if (!user) return router.push("/signin");
-      try {
-        const userRef = doc(firestore, "users", user.uid);
-      } catch (err) {
-        console.error("Error loading cart:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // ✅ Wait for Firebase Auth state before deciding what to do
+  const unsubscribe = auth.onAuthStateChanged(async (user) => {
+    if (!user) {
+      router.push("/signin");
+      return;
+    }
 
-    fetchCart();
-  }, [router]);
+    try {
+      // ✅ One Firestore read only
+      const userRef = doc(firestore, "users", user.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (userSnap.exists()) {
+        const data = userSnap.data();
+        setCartItems(data.items || []);
+      } else {
+        console.warn("No user document found");
+      }
+    } catch (err) {
+      console.error("Error loading cart:", err);
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  // ✅ Cleanup listener on unmount
+  return () => unsubscribe();
+}, [router]);
 
   const handleQuantityChange = async (productId: string, size: string, delta: number) => {
     const user = auth.currentUser;
