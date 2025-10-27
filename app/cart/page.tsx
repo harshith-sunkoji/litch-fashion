@@ -14,83 +14,100 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
+  // ✅ Single read on mount: wait for auth state then fetch user doc once
   useEffect(() => {
-  // ✅ Wait for Firebase Auth state before deciding what to do
-  const unsubscribe = auth.onAuthStateChanged(async (user) => {
-    if (!user) {
-      router.push("/signin");
-      return;
-    }
-
-    try {
-      // ✅ One Firestore read only
-      const userRef = doc(firestore, "users", user.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (userSnap.exists()) {
-        const data = userSnap.data();
-        setCartItems(data.items || []);
-      } else {
-        console.warn("No user document found");
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        router.push("/signin");
+        return;
       }
-    } catch (err) {
-      console.error("Error loading cart:", err);
-    } finally {
-      setLoading(false);
-    }
-  });
 
-  // ✅ Cleanup listener on unmount
-  return () => unsubscribe();
-}, [router]);
+      try {
+        const userRef = doc(firestore, "users", user.uid);
+        const userSnap = await getDoc(userRef);
 
-  const handleQuantityChange = async (productId: string, size: string, delta: number) => {
+        if (userSnap.exists()) {
+          const data = userSnap.data();
+          // Some items may be stored in different shapes: try common keys
+          setCartItems(data.items || data.cartItems || []);
+        } else {
+          console.warn("No user document found");
+          setCartItems([]);
+        }
+      } catch (err) {
+        console.error("Error loading cart:", err);
+        setCartItems([]);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [router]);
+
+  // ✅ Update quantity using local state and a single updateDoc write (no extra reads)
+  const handleQuantityChange = async (productIdOrId: string, sizeOrSelectedSize: string, delta: number) => {
     const user = auth.currentUser;
     if (!user) return;
-    const userRef = doc(firestore, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-    if (userSnap.exists()) {
-      const data = userSnap.data();
-      const updated = data.items.map((item: any) => {
-        if (item.productId === productId && item.selectedSize === size) {
-          return { ...item, quantity: Math.max(1, item.quantity + delta) };
-        }
-        return item;
-      });
-      setCartItems(updated);
+
+    // Use current state to compute updated items
+    const updated = cartItems.map((item: any) => {
+      const id = item.productId ?? item.id;
+      const size = item.selectedSize ?? item.size;
+      if (id === productIdOrId && size === sizeOrSelectedSize) {
+        const newQty = Math.max(1, (item.quantity || 1) + delta);
+        return { ...item, quantity: newQty };
+      }
+      return item;
+    });
+
+    setCartItems(updated);
+
+    try {
+      const userRef = doc(firestore, "users", user.uid);
       await updateDoc(userRef, {
         items: updated,
         cartUpdatedAt: new Date(),
       });
+    } catch (err) {
+      console.error("Failed to update quantity:", err);
+      // Optionally revert UI on failure: for now, keep UI optimistic
     }
   };
 
-  const handleRemove = async (productId: string, size: string) => {
+  // ✅ Remove item using local state + single updateDoc write
+  const handleRemove = async (productIdOrId: string, sizeOrSelectedSize: string) => {
     const user = auth.currentUser;
     if (!user) return;
-    const userRef = doc(firestore, "users", user.uid);
-    const userSnap = await getDoc(userRef);
-    if (userSnap.exists()) {
-      const data = userSnap.data();
-      const filtered = data.items.filter(
-        (item: any) => !(item.productId === productId && item.selectedSize === size)
-      );
-      setCartItems(filtered);
+
+    const filtered = cartItems.filter((item: any) => {
+      const id = item.productId ?? item.id;
+      const size = item.selectedSize ?? item.size;
+      return !(id === productIdOrId && size === sizeOrSelectedSize);
+    });
+
+    setCartItems(filtered);
+
+    try {
+      const userRef = doc(firestore, "users", user.uid);
       await updateDoc(userRef, {
         items: filtered,
         cartUpdatedAt: new Date(),
       });
+    } catch (err) {
+      console.error("Failed to remove item:", err);
+      // Optionally revert UI on failure
     }
   };
 
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
 
   if (loading) {
     return (
-      <section className="min-h-screen flex items-center justify-center bg-black text-white">
+      <section className="min-h-screen flex items-center justify-center bg-white text-black">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-300">Loading your cart...</p>
+          <div className="w-16 h-16 border-4 border-black border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading your cart...</p>
         </div>
       </section>
     );
@@ -99,103 +116,184 @@ export default function CartPage() {
   return (
     <>
       <Header />
-      <section className="min-h-screen bg-black text-white pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
-          <h1 className="text-3xl font-bold mb-8 text-amber-400">Your Cart</h1>
+      <section className="min-h-screen bg-white text-black pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          {/* Heading with thin rule underneath */}
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-lg lg:text-xl font-medium tracking-wider uppercase">Your Selections</h1>
+            <div className="text-sm text-gray-600 hidden lg:flex items-center gap-3">
+              {/* optional right header controls */}
+            </div>
+          </div>
+          <hr className="border-t border-gray-200 mb-8" />
 
           {cartItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center py-20">
-              <ShoppingBag size={64} className="text-gray-600 mb-4" />
-              <h2 className="text-2xl font-semibold text-gray-300 mb-2">Your cart is empty</h2>
+              <ShoppingBag size={64} className="text-gray-400 mb-4" />
+              <h2 className="text-2xl font-medium text-gray-700 mb-2">Your cart is empty</h2>
               <p className="text-gray-500 mb-6">Add some amazing products to your cart!</p>
               <button
                 onClick={() => router.push("/shop")}
-                className="px-6 py-3 bg-amber-500 text-black rounded-full font-medium hover:bg-amber-400 transition"
+                className="px-8 py-3 border border-black text-black rounded-none font-medium hover:bg-black hover:text-white transition"
               >
                 Continue Shopping
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-              {/* Cart Items */}
-              <div className="lg:col-span-2 space-y-6">
-                {cartItems.map((item, index) => (
-                  <motion.div
-                    key={`${item.productId}-${item.selectedSize}-${index}`}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="flex items-center gap-6 bg-gray-900/50 p-4 rounded-2xl border border-gray-800"
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Products list (left & middle) */}
+              <div className="lg:col-span-8 space-y-6">
+                {cartItems.map((item, index) => {
+                  const id = item.productId ?? item.id;
+                  const size = item.selectedSize ?? item.size;
+                  return (
+                    <motion.div
+                      key={`${id}-${size}-${index}`}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25, delay: index * 0.02 }}
+                      className="flex flex-col lg:flex-row items-center lg:items-start gap-6 pb-8 border-b border-gray-200"
+                    >
+                      {/* Image: medium and centered on small screens, left-aligned on lg */}
+                      <div className="w-full lg:w-44 flex-shrink-0 flex justify-center lg:justify-start">
+                        <div className="relative w-48 h-56 sm:w-56 sm:h-64 lg:w-44 lg:h-56 bg-gray-50 rounded-sm overflow-hidden border border-gray-100">
+                          <Image
+                            src={item.image || "/placeholder.svg"}
+                            alt={item.name || "Product"}
+                            fill
+                            className="object-contain"
+                            priority={index === 0} /* optional: prioritize first image */
+                          />
+                        </div>
+                      </div>
+
+                      {/* Text details: title, style#, variation, size */}
+                      <div className="flex-1 text-center lg:text-left">
+                        <h3 className="text-lg sm:text-xl lg:text-2xl font-medium tracking-tight mb-3">
+                          {item.name}
+                        </h3>
+
+                        <div className="text-sm sm:text-base text-gray-600 space-y-2">
+                          <div>
+                            <span className="text-gray-500">Style# </span>
+                            <span className="text-gray-800 font-medium">{id}</span>
+                          </div>
+
+                          <div>
+                            <span className="text-gray-500">Variation: </span>
+                            <span className="text-gray-800 font-medium">{item.color ?? "—"}</span>
+                          </div>
+
+                          <div>
+                            <span className="text-gray-500">Size: </span>
+                            <span className="text-gray-800 font-medium">{size ?? "—"}</span>
+                          </div>
+                        </div>
+
+                        <div className="mt-7">
+                          <button
+                            onClick={() => handleRemove(id, size)}
+                            className="underline text-gray-700"
+                            aria-label="Remove item"
+                          >
+                            REMOVE
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Qty & Price (right) */}
+                      <div className="w-full lg:w-48 flex flex-row lg:flex-col items-center justify-between lg:items-end gap-4">
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => handleQuantityChange(id, size, -1)}
+                            className="p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus size={14} />
+                          </button>
+
+                          <div className="min-w-[44px] text-center">{item.quantity ?? 1}</div>
+
+                          <button
+                            onClick={() => handleQuantityChange(id, size, 1)}
+                            className="p-2 border border-gray-200 rounded-md hover:bg-gray-50"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
+
+                        <div className="text-right">
+                          {/* Show subtotal for this line (price × qty) */}
+                          <div className="text-lg lg:text-xl font-semibold">
+                            ₹{((item.price ?? 0) * (item.quantity ?? 1)).toFixed(2)}
+                          </div>
+
+                          {/* Strike-through = (MRP or price) × 1.25 × qty */}
+                          <div className="text-sm text-gray-400 line-through">
+                            ₹{Math.round(((item.mrp ?? item.price ?? 0) * 1.25 * (item.quantity ?? 1))).toLocaleString("en-IN")}
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Order summary (right) */}
+              <aside className="lg:col-span-4">
+                <div className="sticky top-28">
+                  <div
+                    className="
+        border border-gray-200 rounded-md 
+        p-4 sm:p-6 
+        bg-white shadow-sm 
+        w-full max-w-sm mx-auto lg:max-w-full
+      "
                   >
-                    <div className="relative w-24 h-24 rounded-xl overflow-hidden flex-shrink-0">
-                      <Image
-                        src={item.image || "/placeholder.svg"}
-                        alt={item.name}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
+                    <h2 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Order Summary</h2>
 
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold capitalize">{item.name}</h3>
-                      <p className="text-gray-400 text-sm">
-                        Size: {item.selectedSize} • Color: {item.color}
-                      </p>
-                      <p className="text-amber-400 mt-1 font-semibold">₹{item.price}</p>
+                    <div className="text-sm text-gray-700 space-y-2 sm:space-y-3 mb-3 sm:mb-4">
+                      <div className="flex justify-between">
+                        <span>Subtotal</span>
+                        <span>₹{subtotal.toFixed(2)}</span>
+                      </div>
 
-                      <div className="flex items-center gap-3 mt-3">
-                        <button
-                          onClick={() => handleQuantityChange(item.productId, item.selectedSize, -1)}
-                          className="p-2 rounded-lg border border-gray-700 hover:bg-gray-800 transition"
-                        >
-                          <Minus size={14} />
-                        </button>
-                        <span className="w-6 text-center font-medium">{item.quantity}</span>
-                        <button
-                          onClick={() => handleQuantityChange(item.productId, item.selectedSize, 1)}
-                          className="p-2 rounded-lg border border-gray-700 hover:bg-gray-800 transition"
-                        >
-                          <Plus size={14} />
-                        </button>
+                      <div className="flex justify-between">
+                        <span>Shipping</span>
+                        <span className="text-sm text-gray-600">Free (Premium Express)</span>
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => handleRemove(item.productId, item.selectedSize)}
-                      className="text-gray-500 hover:text-red-400 transition"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </motion.div>
-                ))}
-              </div>
+                    <hr className="border-t border-gray-200 my-3 sm:my-4" />
 
-              {/* Summary */}
-              <div className="bg-gray-900/50 p-6 rounded-2xl border border-gray-800 h-fit">
-                <h2 className="text-xl font-semibold mb-4">Order Summary</h2>
-                <div className="space-y-3 text-sm text-gray-300">
-                  <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span>₹{subtotal.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Shipping</span>
-                    <span className="text-green-400">Free</span>
-                  </div>
-                  <hr className="border-gray-700 my-3" />
-                  <div className="flex justify-between text-lg font-bold text-amber-400">
-                    <span>Total</span>
-                    <span>₹{subtotal.toFixed(2)}</span>
+                    <div className="flex justify-between items-center mb-3 sm:mb-4">
+                      <span className="text-sm font-medium">Estimated Total</span>
+                      <span className="text-lg font-bold">₹{subtotal.toFixed(2)}</span>
+                    </div>
+
+                    {/* Checkout button — narrower on mobile, full width on desktop */}
+                    <div className="flex justify-center sm:justify-stretch">
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="
+      w-2/3 sm:w-full   /* ⬅️ 2/3 width on mobile, full on larger screens */
+      bg-black text-white 
+      py-2.5 sm:py-4 
+      text-sm sm:text-base 
+      rounded-none 
+      font-light tracking-wide 
+      hover:bg-gray-900 transition
+    "
+                      >
+                        Checkout
+                      </motion.button>
+                    </div>
                   </div>
                 </div>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full mt-6 bg-gradient-to-r from-amber-500 to-orange-500 text-black py-3 rounded-full font-semibold hover:from-amber-400 hover:to-orange-400 transition"
-                >
-                  Checkout
-                </motion.button>
-              </div>
+              </aside>
+
             </div>
           )}
         </div>
