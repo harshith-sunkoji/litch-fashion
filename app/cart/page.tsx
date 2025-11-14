@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { firestore, auth } from "@/lib/firebaseConfig";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Header from "@/components/header";
@@ -13,6 +13,10 @@ export default function CartPage() {
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const [addressesState, setAddressesState] = useState<any[]>([]);
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+
+  const defaultAddr = addressesState.find(a => a.isDefault);
 
   // ✅ Single read on mount: wait for auth state then fetch user doc once
   useEffect(() => {
@@ -28,11 +32,11 @@ export default function CartPage() {
 
         if (userSnap.exists()) {
           const data = userSnap.data();
-          // Some items may be stored in different shapes: try common keys
-          setCartItems(data.items || data.cartItems || []);
+          setCartItems(data.items || []);
+          // Capture addresses (if any)
+          setAddressesState(data.addresses || []); // <-- new state
         } else {
           console.warn("No user document found");
-          setCartItems([]);
         }
       } catch (err) {
         console.error("Error loading cart:", err);
@@ -113,14 +117,53 @@ export default function CartPage() {
     );
   }
 
+  const makeDefault = async (id: string) => {
+  const newAddresses = addressesState.map((a) => ({ ...a, isDefault: a.id === id }));
+  setAddressesState(newAddresses);
+  try {
+    const user = auth.currentUser;
+    if (user) {
+      const userRef = doc(firestore, "users", user.uid);
+      await updateDoc(userRef, {
+        addresses: newAddresses,
+      });
+    }
+  } catch (err) {
+    console.error("Failed to set default address:", err);
+  }
+};
+
   return (
     <>
       <Header />
       <section className="min-h-screen bg-white text-black pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          {/* Heading with thin rule underneath */}
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-lg lg:text-xl font-medium tracking-wider uppercase">Your Selections</h1>
+  <div className="max-w-7xl mx-auto">
+    {/* Delivery Address Section */}
+    {defaultAddr && (
+      <div className="mb-8 p-6 bg-gray-50 rounded-lg border border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-sm font-medium text-gray-900">Deliver to:</span>
+              <span className="text-sm font-semibold">{defaultAddr.name}, {defaultAddr.pincode}</span>
+            </div>
+            <p className="text-sm text-gray-600 line-clamp-2">
+              {defaultAddr.houseNumber}, {defaultAddr.addressLine}, {defaultAddr.locality}, {defaultAddr.city}..
+            </p>
+          </div>
+          <button
+            onClick={() => setIsAddressModalOpen(true)}
+            className="px-4 py-2 border border-black text-black text-sm font-medium hover:bg-black hover:text-white transition whitespace-nowrap"
+          >
+            CHANGE ADDRESS
+          </button>
+        </div>
+      </div>
+    )}
+
+    {/* Heading with thin rule underneath */}
+    <div className="flex items-center justify-between mb-6">
+      <h1 className="text-lg lg:text-xl font-medium tracking-wider uppercase">Your Selections</h1>
             <div className="text-sm text-gray-600 hidden lg:flex items-center gap-3">
               {/* optional right header controls */}
             </div>
@@ -297,6 +340,109 @@ export default function CartPage() {
             </div>
           )}
         </div>
+        {/* Address Selection Modal */}
+<AnimatePresence>
+  {isAddressModalOpen && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <motion.div 
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm" 
+        onClick={() => setIsAddressModalOpen(false)}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+      />
+      
+      <motion.div
+        className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto z-10"
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        transition={{ duration: 0.2 }}
+      >
+        {/* Modal Header */}
+        <div className="sticky top-0 bg-white border-b border-gray-200 rounded-t-2xl p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-bold text-gray-900">Select Delivery Address</h3>
+            <button 
+              type="button" 
+              onClick={() => setIsAddressModalOpen(false)}
+              className="text-gray-400 hover:text-gray-600 transition-colors p-1"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-6">
+          <div className="mb-6">
+            <h4 className="text-lg font-semibold text-gray-900 mb-4">SAVED ADDRESS</h4>
+            <button
+              onClick={() => {
+                setIsAddressModalOpen(false);
+                router.push('/address');
+              }}
+              className="flex items-center gap-2 px-4 py-2 border border-black text-black rounded-md hover:bg-black hover:text-white transition"
+            >
+              <Plus size={16} />
+              Add New Address
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {addressesState.map((address) => (
+              <div key={address.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-all">
+                <div className="flex items-start gap-4">
+                  <input
+                    type="radio"
+                    checked={address.isDefault}
+                    onChange={() => makeDefault(address.id)}
+                    className="mt-1"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="font-semibold text-gray-900">{address.name}</span>
+                      {address.isDefault && (
+                        <span className="bg-black text-white text-xs px-2 py-1 rounded-full">Default</span>
+                      )}
+                    </div>
+                    <p className="text-sm text-gray-600 mb-2">
+                      {address.houseNumber}, {address.addressLine}, {address.locality} {address.city}, {address.state} - {address.pincode}
+                    </p>
+                    <p className="text-sm text-gray-600">Mobile: <strong>{address.mobile}</strong></p>
+                    
+                    <div className="flex gap-4 mt-3">
+                      <button
+                        onClick={() => {
+                          makeDefault(address.id);
+                          setIsAddressModalOpen(false);
+                        }}
+                        className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 transition"
+                      >
+                        DELIVERING HERE
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsAddressModalOpen(false);
+                          router.push('/address');
+                        }}
+                        className="px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 transition"
+                      >
+                        EDIT
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  )}
+</AnimatePresence>
       </section>
     </>
   );

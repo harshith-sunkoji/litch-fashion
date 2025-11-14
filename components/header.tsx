@@ -137,6 +137,7 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
 
   const menuItems = [
     { icon: OrdersIcon, label: "Orders", href: "#" },
+    { icon: ShopIcon, label: "My Address", href: "/address" },
     { icon: ContactIcon, label: "Contact Us", href: "#" },
     // { icon: EditIcon, label: "Edit Profile", href: "#" },
   ];
@@ -416,106 +417,85 @@ export const Header: React.FC = () => {
               />
             </motion.div>
 
-            {/* Desktop Icon Group */}
-            <div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
-              <div className="hidden lg:flex items-center gap-x-4 relative">
-                <div className="relative flex items-center">
-                  {/* Shop Icon (hidden on /shop page) */}
-                  {pathname !== "/shop" && (
-                    <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }} className="flex flex-col items-center">
-                      <button
-                        type="button"
-                        className={iconClasses}
-                        aria-label="Shop"
-                        onClick={() => router.push("/shop")}
-                      >
-                        <ShopIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                      </button>
-                      <span className={cn("text-[10px] mt-[2px]", isScrolled ? "text-neutral-800" : "text-white/80")}>
-                        Shop
-                      </span>
-                    </motion.div>
-                  )}
-                </div>
+{/* Desktop Icon Group (labels removed, icons lowered) */}
+<div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
+  <div className="hidden lg:flex items-end gap-x-6 relative pb-1">
+    <div className="relative flex items-center">
+      {/* Shop Icon (hidden on /shop page) */}
+      {pathname !== "/shop" && (
+        <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }} className="flex items-center">
+          <button
+            type="button"
+            className={iconClasses}
+            aria-label="Shop"
+            onClick={() => router.push("/shop")}
+          >
+            <ShopIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+          </button>
+        </motion.div>
+      )}
+    </div>
 
-                {/* Wishlist (Hidden on /wishlist page) */}
-                {pathname !== "/wishlist" && (
-                  <motion.div
-                    whileHover={{ scale: 1.05 }}
-                    transition={{ duration: 0.2 }}
-                    className="flex flex-col items-center"
-                  >
-                    <button
-                      type="button"
-                      className={iconClasses}
-                      aria-label="Wishlist"
-                      onClick={() => router.push("/wishlist")}
-                    >
-                      <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                    </button>
-                    <span
-                      className={cn(
-                        "text-[10px] mt-[1px]",
-                        isScrolled ? "text-neutral-800" : "text-white/80"
-                      )}
-                    >
-                      Wishlist
-                    </span>
-                  </motion.div>
-                )}
+    {/* Wishlist (Hidden on /wishlist page) */}
+    {pathname !== "/wishlist" && (
+      <motion.div
+        whileHover={{ scale: 1.05 }}
+        transition={{ duration: 0.2 }}
+        className="flex items-center"
+      >
+        <button
+          type="button"
+          className={iconClasses}
+          aria-label="Wishlist"
+          onClick={() => router.push("/wishlist")}
+        >
+          <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+        </button>
+      </motion.div>
+    )}
 
-                {/* Cart */}
-                <motion.div
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex flex-col items-center"
-                >
-                  <button
-                    type="button"
-                    className={iconClasses}
-                    aria-label="Cart"
-                    onClick={() => router.push("/cart")}
-                  >
-                    <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                  </button>
-                  <span
-                    className={cn(
-                      "text-[10px] mt-[1px]",
-                      isScrolled ? "text-neutral-800" : "text-white/80"
-                    )}
-                  >
-                    Cart
-                  </span>
-                </motion.div>
+    {/* Cart */}
+    <motion.div
+      whileHover={{ scale: 1.05 }}
+      transition={{ duration: 0.2 }}
+      className="flex items-center"
+    >
+      <button
+        type="button"
+        className={iconClasses}
+        aria-label="Cart"
+        onClick={() => router.push("/cart")}
+      >
+        <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+      </button>
+    </motion.div>
 
+    {/* Profile (keeps dropdown) */}
+    <motion.div
+      className="relative flex items-center"
+      whileHover={{ scale: 1.05 }}
+      transition={{ duration: 0.2 }}
+      onHoverStart={() => setIsProfileDropdownOpen(true)}
+      onHoverEnd={() => setIsProfileDropdownOpen(false)}
+    >
+      <button
+        type="button"
+        className={iconClasses}
+        aria-label="Profile"
+        onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+      >
+        <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+      </button>
 
-                {/* Profile */}
-                <motion.div
-                  className="relative flex flex-col items-center"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ duration: 0.2 }}
-                  onHoverStart={() => setIsProfileDropdownOpen(true)}
-                  onHoverEnd={() => setIsProfileDropdownOpen(false)}
-                >
-                  <button
-                    type="button"
-                    className={iconClasses}
-                    aria-label="Profile"
-                    onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                  >
-                    <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-                  </button>
-                  <span className={cn("text-[10px] mt-[1px]", isScrolled ? "text-neutral-800" : "text-white/80")}>Profile</span>
-
-                  <ProfileDropdown
-                    isOpen={isProfileDropdownOpen}
-                    onClose={() => setIsProfileDropdownOpen(false)}
-                    isScrolled={isScrolled}
-                    currentUser={currentUser}
-                  />
-                </motion.div>
-              </div>
-            </div>
+      <ProfileDropdown
+        isOpen={isProfileDropdownOpen}
+        onClose={() => setIsProfileDropdownOpen(false)}
+        isScrolled={isScrolled}
+        currentUser={currentUser}
+      />
+    </motion.div>
+  </div>
+</div>
 
             {/* Mobile Menu Button */}
             <div className="lg:hidden">
@@ -572,6 +552,19 @@ export const Header: React.FC = () => {
                   <ShoppingCartIcon className="h-5 w-5 flex-shrink-0" />
                   <span>Cart</span>
                 </button>
+
+                                {/* My Address */}
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    router.push("/address");
+                  }}
+                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                >
+                  <ShopIcon className="h-5 w-5 flex-shrink-0" />
+                  <span>My Address</span>
+                </button>
+
 
                 {/* Profile Dropdown */}
                 <div className="relative w-full">
