@@ -4,21 +4,21 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { onAuthStateChanged, User, signOut as firebaseSignOut } from "firebase/auth";
-import { auth } from "../lib/firebaseConfig";
+import { auth, firestore } from "../lib/firebaseConfig"; // <-- ensure db is exported
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
-
-
+import { doc, onSnapshot } from "firebase/firestore";
 
 /* ---------- Icon components (unchanged) ---------- */
-function OrdersIcon(props: React.SVGProps<SVGSVGElement>) { /* ...same as before...*/ return (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-    <line x1="3" y1="6" x2="21" y2="6" />
-    <path d="M16 10a4 4 0 0 1-8 0" />
-  </svg>
-)
+function OrdersIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </svg>
+  )
 }
 function ContactIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -115,8 +115,6 @@ function ShopIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-
-
 /* ---------- ProfileDropdown now accepts currentUser and handles both states ---------- */
 interface ProfileDropdownProps {
   isOpen: boolean;
@@ -126,7 +124,6 @@ interface ProfileDropdownProps {
   currentUser: User | null;
   onSignOut?: () => void;
 }
-
 
 function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, currentUser, onSignOut }: ProfileDropdownProps) {
   const router = useRouter();
@@ -147,7 +144,6 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
     isScrolled ? "bg-white/95 text-neutral-900" : "bg-black/95 text-white",
     isMobile ? "top-full left-0 w-full mt-1" : "top-full"
   );
-
 
   const welcomeBgClass = isScrolled ? "bg-gradient-to-r from-blue-50 to-indigo-50" : "bg-gradient-to-r from-blue-500/10 to-indigo-500/10";
   const welcomeTextClass = isScrolled ? "text-blue-900" : "text-blue-100";
@@ -206,7 +202,6 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
     );
   }
 
-
   // If user is signed in, show regular menu with "Log Out"
   return (
     <AnimatePresence>
@@ -261,7 +256,6 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
                   onClose();
                   try {
                     await firebaseSignOut(auth);
-                    // optionally navigate to home after sign out
                     router.push("/");
                   } catch (err) {
                     console.error("Sign-out error:", err);
@@ -291,9 +285,12 @@ export const Header: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [cartCount, setCartCount] = useState<number>(0);
+  const [hasCart, setHasCart] = useState<boolean>(false);
   const router = useRouter();
   const pathname = usePathname();
 
+  // Auth listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setCurrentUser(u);
@@ -301,24 +298,73 @@ export const Header: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  // ✅ Auto-focus search input when opened
+  // Realtime cart listener (sums quantity from data.items array when present)
+  useEffect(() => {
+    if (!currentUser) {
+      setCartCount(0);
+      setHasCart(false);
+      return;
+    }
+
+    const userDocRef = doc(firestore, "users", currentUser.uid);
+    const unsubscribe = onSnapshot(
+      userDocRef,
+      (snap) => {
+        const data = snap.data() as any | undefined;
+
+        // Preferred: data.items is an array of maps (with .quantity)
+        const itemsArray = Array.isArray(data?.items) ? data.items : null;
+
+        let count = 0;
+
+        if (itemsArray) {
+          // Sum quantities across all items. If an item doesn't have quantity, treat it as 1.
+          for (const it of itemsArray) {
+            const q = typeof it?.quantity === "number" ? it.quantity : 1;
+            count += q;
+          }
+        } else {
+          // Fallbacks for other possible shapes
+          const fallback = data?.cart ?? data?.cartList ?? [];
+          if (Array.isArray(fallback)) {
+            count = fallback.length; // unique product count
+          } else if (fallback && typeof fallback === "object") {
+            count = Object.keys(fallback).length;
+          } else {
+            count = 0;
+          }
+        }
+
+        setCartCount(count);
+        setHasCart(count > 0);
+      },
+      (err) => {
+        console.error("Error listening to user doc:", err);
+        setCartCount(0);
+        setHasCart(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [currentUser]);
+
+  // Auto-focus search input when opened
   useEffect(() => {
     if (isSearchOpen && searchInputRef.current) {
       searchInputRef.current.focus();
     }
   }, [isSearchOpen]);
 
+  // Close search when clicking outside (single consolidated listener)
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (!(event.target as Element).closest(".search-container")) {
+      if (isSearchOpen && !(event.target as Element).closest(".search-container")) {
         setIsSearchOpen(false);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isSearchOpen]);
-
 
   // Lock body scroll when menu is open
   useEffect(() => {
@@ -332,23 +378,27 @@ export const Header: React.FC = () => {
     };
   }, [isMenuOpen]);
 
-  // Focus search input when opened
+  // Close profile dropdown when menu closes
   useEffect(() => {
-    if (isSearchOpen && searchInputRef.current) {
-      searchInputRef.current.focus();
+    if (!isMenuOpen) {
+      setIsProfileDropdownOpen(false);
     }
-  }, [isSearchOpen]);
+  }, [isMenuOpen]);
 
-  // Close search when clicking outside (desktop)
+  // Header background behaviour based on pathname
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (isSearchOpen && !(event.target as Element).closest(".search-container")) {
-        setIsSearchOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isSearchOpen]);
+    if (pathname === "/") {
+      const handleScroll = () => {
+        if (window.scrollY > 40) setIsScrolled(true);
+        else setIsScrolled(false);
+      };
+      window.addEventListener("scroll", handleScroll);
+      handleScroll();
+      return () => window.removeEventListener("scroll", handleScroll);
+    } else {
+      setIsScrolled(true); // Always solid on non-home pages
+    }
+  }, [pathname]);
 
   const iconClasses = cn(
     "p-2 rounded-full transition-colors",
@@ -357,37 +407,11 @@ export const Header: React.FC = () => {
       : "text-white hover:text-white/80"
   );
 
-
-  // Close profile dropdown when menu closes
-  useEffect(() => {
-    if (!isMenuOpen) {
-      setIsProfileDropdownOpen(false);
-    }
-  }, [isMenuOpen]);
-
- 
-
-
-  useEffect(() => {
-    if (pathname === "/") {
-      const handleScroll = () => {
-        if (window.scrollY > 40) setIsScrolled(true);
-        else setIsScrolled(false);
-      };
-      window.addEventListener("scroll", handleScroll);
-      return () => window.removeEventListener("scroll", handleScroll);
-    } else {
-      setIsScrolled(true); // Always solid on non-home pages
-    }
-  }, [pathname]);
-
-
   return (
     <>
       <motion.header
         className={cn(
           "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
-          // Remove any blur or borders at top for full transparency
           pathname === "/"
             ? isScrolled
               ? "bg-black/95 backdrop-blur-md border-b border-white/[0.05]"
@@ -417,85 +441,90 @@ export const Header: React.FC = () => {
               />
             </motion.div>
 
-{/* Desktop Icon Group (labels removed, icons lowered) */}
-<div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
-  <div className="hidden lg:flex items-end gap-x-6 relative pb-1">
-    <div className="relative flex items-center">
-      {/* Shop Icon (hidden on /shop page) */}
-      {pathname !== "/shop" && (
-        <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }} className="flex items-center">
-          <button
-            type="button"
-            className={iconClasses}
-            aria-label="Shop"
-            onClick={() => router.push("/shop")}
-          >
-            <ShopIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-          </button>
-        </motion.div>
-      )}
-    </div>
+            {/* Desktop Icon Group (labels removed, icons lowered) */}
+            <div className="hidden lg:flex items-center gap-x-1 lg:gap-x-2 relative">
+              <div className="hidden lg:flex items-end gap-x-6 relative pb-1">
+                <div className="relative flex items-center">
+                  {/* Shop Icon (hidden on /shop page) */}
+                  {pathname !== "/shop" && (
+                    <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.2 }} className="flex items-center">
+                      <button
+                        type="button"
+                        className={iconClasses}
+                        aria-label="Shop"
+                        onClick={() => router.push("/shop")}
+                      >
+                        <ShopIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                      </button>
+                    </motion.div>
+                  )}
+                </div>
 
-    {/* Wishlist (Hidden on /wishlist page) */}
-    {pathname !== "/wishlist" && (
-      <motion.div
-        whileHover={{ scale: 1.05 }}
-        transition={{ duration: 0.2 }}
-        className="flex items-center"
-      >
-        <button
-          type="button"
-          className={iconClasses}
-          aria-label="Wishlist"
-          onClick={() => router.push("/wishlist")}
-        >
-          <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-        </button>
-      </motion.div>
-    )}
+                {/* Wishlist (Hidden on /wishlist page) */}
+                {pathname !== "/wishlist" && (
+                  <motion.div
+                    whileHover={{ scale: 1.05 }}
+                    transition={{ duration: 0.2 }}
+                    className="flex items-center"
+                  >
+                    <button
+                      type="button"
+                      className={iconClasses}
+                      aria-label="Wishlist"
+                      onClick={() => router.push("/wishlist")}
+                    >
+                      <HeartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                    </button>
+                  </motion.div>
+                )}
 
-    {/* Cart */}
-    <motion.div
-      whileHover={{ scale: 1.05 }}
-      transition={{ duration: 0.2 }}
-      className="flex items-center"
-    >
-      <button
-        type="button"
-        className={iconClasses}
-        aria-label="Cart"
-        onClick={() => router.push("/cart")}
-      >
-        <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-      </button>
-    </motion.div>
+                {/* Cart */}
+                <motion.div
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center"
+                >
+                  <button
+                    type="button"
+                    className={cn(iconClasses, "relative")}
+                    aria-label={`Cart${cartCount > 0 ? ` (${cartCount})` : ""}`}
+                    onClick={() => router.push("/cart")}
+                  >
+                    <ShoppingCartIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                    {hasCart && (
+                      <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold leading-none rounded-full bg-red-500 text-white">
+                        {cartCount > 99 ? "99+" : cartCount > 9 ? "9+" : cartCount}
+                      </span>
+                    )}
+                  </button>
+                </motion.div>
 
-    {/* Profile (keeps dropdown) */}
-    <motion.div
-      className="relative flex items-center"
-      whileHover={{ scale: 1.05 }}
-      transition={{ duration: 0.2 }}
-      onHoverStart={() => setIsProfileDropdownOpen(true)}
-      onHoverEnd={() => setIsProfileDropdownOpen(false)}
-    >
-      <button
-        type="button"
-        className={iconClasses}
-        aria-label="Profile"
-        onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-      >
-        <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
-      </button>
+                {/* Profile (keeps dropdown) */}
+                <motion.div
+                  className="relative flex items-center"
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ duration: 0.2 }}
+                  onHoverStart={() => setIsProfileDropdownOpen(true)}
+                  onHoverEnd={() => setIsProfileDropdownOpen(false)}
+                >
+                  <button
+                    type="button"
+                    className={iconClasses}
+                    aria-label="Profile"
+                    onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                  >
+                    <UserIcon className="h-5 w-5 lg:h-6 lg:w-6" />
+                  </button>
 
-      <ProfileDropdown
-        isOpen={isProfileDropdownOpen}
-        onClose={() => setIsProfileDropdownOpen(false)}
-        isScrolled={isScrolled}
-        currentUser={currentUser}
-      />
-    </motion.div>
-  </div>
-</div>
+                  <ProfileDropdown
+                    isOpen={isProfileDropdownOpen}
+                    onClose={() => setIsProfileDropdownOpen(false)}
+                    isScrolled={isScrolled}
+                    currentUser={currentUser}
+                  />
+                </motion.div>
+              </div>
+            </div>
 
             {/* Mobile Menu Button */}
             <div className="lg:hidden">
@@ -547,13 +576,18 @@ export const Header: React.FC = () => {
                     setIsMenuOpen(false);
                     router.push("/cart");
                   }}
-                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200 relative"
                 >
                   <ShoppingCartIcon className="h-5 w-5 flex-shrink-0" />
                   <span>Cart</span>
+                  {hasCart && (
+                    <span className="absolute right-3 top-3 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold leading-none rounded-full bg-red-500 text-white">
+                      {cartCount > 99 ? "99+" : cartCount > 9 ? "9+" : cartCount}
+                    </span>
+                  )}
                 </button>
 
-                                {/* My Address */}
+                {/* My Address */}
                 <button
                   onClick={() => {
                     setIsMenuOpen(false);
@@ -564,7 +598,6 @@ export const Header: React.FC = () => {
                   <ShopIcon className="h-5 w-5 flex-shrink-0" />
                   <span>My Address</span>
                 </button>
-
 
                 {/* Profile Dropdown */}
                 <div className="relative w-full">
@@ -589,7 +622,6 @@ export const Header: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
-
       </motion.header>
 
       {/* Background Overlay */}

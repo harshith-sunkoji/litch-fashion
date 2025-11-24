@@ -753,8 +753,8 @@ const FilterSection = ({
                 />
 
                 {/* Filters Panel */}
-                <div className="lg:w-80 bg-gray-900 rounded-xl p-4 lg:p-6 h-fit lg:sticky lg:top-24 max-h-[84vh] overflow-y-auto fixed lg:relative inset-4 lg:inset-auto bottom-20 lg:bottom-auto z-50">
-                  <div className="flex justify-between items-center mb-4 lg:mb-6">
+                <div className="lg:w-80 bg-gray-900 rounded-xl p-4 lg:p-6 h-fit lg:sticky lg:top-24 max-h-[84vh] overflow-y-auto fixed lg:relative inset-4 lg:inset-auto bottom-20 lg:bottom-auto z-40">
+               <div className="flex justify-between items-center mb-4 lg:mb-6">
                     <h2 className="text-lg lg:text-xl font-bold">Filters</h2>
                     <div className="flex gap-2">
                       <button
