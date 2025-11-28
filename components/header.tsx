@@ -10,6 +10,58 @@ import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { doc, onSnapshot } from "firebase/firestore";
 
+/* ---------- Animated Menu Toggle Component ---------- */
+const MenuToggle = ({
+  isOpen,
+  toggle,
+  className,
+}: {
+  isOpen: boolean;
+  toggle: () => void;
+  className?: string;
+}) => {
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className={cn("z-50 relative flex items-center justify-center", className)} // Added z-50 to ensure it's above the menu overlay
+      aria-label={isOpen ? "Close menu" : "Open menu"}
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {/* Top Line */}
+        <motion.line
+          x1="4" x2="20" y1="6" y2="6"
+          animate={isOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
+          style={{ originX: "50%", originY: "50%" }}
+          transition={{ duration: 0.3, ease: "easeInOut", delay: isOpen ? 0 : 0.1 }} // Stagger effect on close
+        />
+        {/* Middle Line */}
+        <motion.line
+          x1="4" x2="20" y1="12" y2="12"
+          animate={isOpen ? { opacity: 0, scale: 0.5 } : { opacity: 1, scale: 1 }}
+          transition={{ duration: 0.2 }}
+        />
+        {/* Bottom Line */}
+        <motion.line
+          x1="4" x2="20" y1="18" y2="18"
+          animate={isOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
+          style={{ originX: "50%", originY: "50%" }}
+          transition={{ duration: 0.3, ease: "easeInOut", delay: isOpen ? 0.1 : 0 }} // Stagger effect on open
+        />
+      </svg>
+    </button>
+  );
+};
+
 /* ---------- Icon components (unchanged) ---------- */
 function OrdersIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -557,11 +609,13 @@ export const Header: React.FC = () => {
             </div>
 
             {/* Mobile Menu Button */}
-            <div className="lg:hidden">
-              <button type="button" onClick={() => setIsMenuOpen(!isMenuOpen)} className={iconClasses} aria-label="Open menu">
-                {isMenuOpen ? <XIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
-              </button>
-            </div>
+<div className="lg:hidden">
+  <MenuToggle 
+    isOpen={isMenuOpen} 
+    toggle={() => setIsMenuOpen(!isMenuOpen)} 
+    className={iconClasses} 
+  />
+</div>
           </div>
         </div>
 
