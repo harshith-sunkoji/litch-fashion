@@ -414,9 +414,9 @@ export const Header: React.FC = () => {
           "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
           pathname === "/"
             ? isScrolled
-              ? "bg-black/95 backdrop-blur-md border-b border-white/[0.05]"
+              ? "bg-black/95 backdrop-blur-md border-none"
               : "bg-transparent border-none backdrop-blur-none"
-            : "bg-black/95 backdrop-blur-md border-b border-white/[0.05]"
+            : "bg-black/95 backdrop-blur-md border-none"
         )}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -424,21 +424,51 @@ export const Header: React.FC = () => {
       >
         <div className="container-custom !px:2 lg:!px-1 py-2 lg:py-3">
           <div className="flex items-center justify-between h-12 lg:h-16 relative">
-            {/* Logo */}
+            {/* Logo Group */}
             <motion.div
-              className="flex-shrink-0 cursor-pointer"
-              whileHover={{ scale: 1.05 }}
+              className="flex-shrink-0 cursor-pointer flex items-center gap-x-3"
+              whileHover={{ scale: 1.02 }}
               transition={{ duration: 0.2 }}
               onClick={() => router.push("/")}
             >
-              <Image
-                src="/litch-logo.png"
-                alt="Litch Fashions Logo"
-                width={120}
-                height={40}
-                className="h-8 lg:h-10 w-auto object-contain"
-                priority
-              />
+              {/* 1. Square Logo (Always Visible) */}
+              <div className="relative">
+                <Image
+                  src="/litch-logo.png"
+                  alt="Litch Logo Icon"
+                  width={50}
+                  height={50}
+                  className="h-10 lg:h-12 w-auto object-contain"
+                  priority
+                />
+              </div>
+
+              {/* 2. Text Logo (Animates in on Scroll) */}
+              <motion.div
+                initial={{ width: 0, opacity: 0, x: -20 }}
+                animate={{
+                  width: isScrolled ? "auto" : 0,
+                  opacity: isScrolled ? 1 : 0,
+                  x: isScrolled ? 0 : -20,
+                }}
+                transition={{
+                  duration: 0.6,
+                  ease: [0.16, 1, 0.3, 1], // Custom bezier for a very smooth "Apple-like" slide
+                }}
+                className="overflow-hidden flex items-center h-10 lg:h-12"
+              >
+                {/* NOTE: Since this is a JPG, ensure the background matches your header 
+                   or use a transparent PNG for the best result.
+                */}
+                <Image
+                  src="/litch-logo2.png"
+                  alt="Litch Fashions Text"
+                  width={200}
+                  height={50}
+                  className="h-8 lg:h-10 w-auto object-contain min-w-[140px]" 
+                  priority
+                />
+              </motion.div>
             </motion.div>
 
             {/* Desktop Icon Group (labels removed, icons lowered) */}
