@@ -1,4 +1,4 @@
-// src/app/cart/page.tsx  (or wherever your CartPage lives)
+// src/app/cart/page.tsx  (or wherever your CartPage livess)
 "use client";
 
 import { useEffect, useState } from "react";
