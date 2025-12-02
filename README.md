@@ -1,1 +1,1 @@
-Litch fashions - stype that moves with your mood
+Litch fashions - stype that moves with your mood.
