@@ -48,13 +48,13 @@ export function FeaturedProducts() {
 
         querySnapshot.forEach((doc) => {
           const data = doc.data()
-          const discountedPrice = data.mrp - (data.mrp * (data.discountPercent || 0)) / 100
+          const discountedPrice = data.mrp + (data.mrp * (data.discountPercent || 0)) / 100
 
           const product: Product = {
             id: doc.id,
             name: data.name || "Unnamed Product",
-            price: `₹${Math.round(discountedPrice)}`,
-            originalPrice: data.discountPercent > 0 ? `₹${data.mrp}` : undefined,
+            price: `₹${data.mrp}`,
+            originalPrice: data.discountPercent > 0 ? `₹${discountedPrice}` : undefined,
             image: data.images?.[0] || "/placeholder-product.jpg",
             badge: "Limited",
             materials: data.clothType ? [`${data.clothType} Material`] : ["Premium Material"],
