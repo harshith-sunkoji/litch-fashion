@@ -44,6 +44,11 @@ export const metadata: Metadata = {
     ],
     site: "@LitchFashions",
   },
+  icons: {
+    icon: "/litch-logo.png",
+    shortcut: "litch-logo.png",
+    apple: "/litch-logo.png",
+  },  
 }
 
 export default function RootLayout({
