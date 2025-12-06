@@ -474,8 +474,10 @@ export const Header: React.FC = () => {
         animate={{ y: 0 }}
         transition={{ duration: 0.6, ease: [0.21, 0.47, 0.32, 0.98] }}
       >
-        <div className="container-custom !px:2 lg:!px-1 py-2 lg:py-3">
-          <div className="flex items-center justify-between h-12 lg:h-16 relative">
+        {/* UPDATED: cleaner, consistent horizontal padding for all views */}
+        <div className="w-full px-3 sm:px-4 lg:px-6 py-2 lg:py-1">
+          <div className="flex items-center justify-between h-12 lg:h-14 relative">
+
             {/* Logo Group */}
             <motion.div
               className="flex-shrink-0 cursor-pointer flex items-center gap-x-3"
@@ -490,7 +492,7 @@ export const Header: React.FC = () => {
                   alt="Litch Logo Icon"
                   width={50}
                   height={50}
-                  className="h-10 lg:h-12 w-auto object-contain"
+                  className="h-10 lg:h-10 w-auto object-contain"
                   priority
                 />
               </div>
@@ -505,19 +507,17 @@ export const Header: React.FC = () => {
                 }}
                 transition={{
                   duration: 0.6,
-                  ease: [0.16, 1, 0.3, 1], // Custom bezier for a very smooth "Apple-like" slide
+                  ease: [0.16, 1, 0.3, 1],
                 }}
-                className="overflow-hidden flex items-center h-10 lg:h-12"
+                className="overflow-hidden flex items-center h-10 lg:h-10"
               >
-                {/* NOTE: Since this is a JPG, ensure the background matches your header 
-                   or use a transparent PNG for the best result.
-                */}
+                {/* NOTE: Since this is a JPG... */}
                 <Image
                   src="/litch-logo2.png"
                   alt="Litch Fashions Text"
                   width={200}
                   height={50}
-                  className="h-8 lg:h-10 w-auto object-contain min-w-[140px]" 
+                  className="h-8 lg:h-8 w-auto object-contain min-w-[140px]"
                   priority
                 />
               </motion.div>
@@ -608,14 +608,46 @@ export const Header: React.FC = () => {
               </div>
             </div>
 
-            {/* Mobile Menu Button */}
-<div className="lg:hidden">
-  <MenuToggle 
-    isOpen={isMenuOpen} 
-    toggle={() => setIsMenuOpen(!isMenuOpen)} 
-    className={iconClasses} 
-  />
-</div>
+            {/* Mobile Icons + Menu Button */}
+            <div className="flex items-center gap-x-1 lg:hidden">
+              {/* Mobile Wishlist (hidden on /wishlist page to match desktop logic) */}
+              {pathname !== "/wishlist" && (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.05 }}
+                  transition={{ duration: 0.2 }}
+                  className={iconClasses}
+                  aria-label="Wishlist"
+                  onClick={() => router.push("/wishlist")}
+                >
+                  <HeartIcon className="h-5 w-5" />
+                </motion.button>
+              )}
+
+              {/* Mobile Cart with badge (same logic as desktop) */}
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.05 }}
+                transition={{ duration: 0.2 }}
+                className={cn(iconClasses, "relative")}
+                aria-label={`Cart${cartCount > 0 ? ` (${cartCount})` : ""}`}
+                onClick={() => router.push("/cart")}
+              >
+                <ShoppingCartIcon className="h-5 w-5" />
+                {hasCart && (
+                  <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold leading-none rounded-full bg-red-500 text-white">
+                    {cartCount > 99 ? "99+" : cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
+              </motion.button>
+
+              {/* Mobile Menu Toggle (three lines) */}
+              <MenuToggle
+                isOpen={isMenuOpen}
+                toggle={() => setIsMenuOpen(!isMenuOpen)}
+                className={iconClasses}
+              />
+            </div>
           </div>
         </div>
 
@@ -629,7 +661,7 @@ export const Header: React.FC = () => {
               transition={{ duration: 0.2 }}
               className="lg:hidden absolute top-full left-0 w-full bg-black/30 backdrop-blur-lg border-t border-white/[0.02] z-50"
             >
-              <div className="container-custom flex flex-col items-start py-4 relative">
+              <div className="w-full px-3 sm:px-4 flex flex-col items-start py-4 relative">
                 {/* Mobile Shop */}
                 <button
                   onClick={() => {
@@ -640,35 +672,6 @@ export const Header: React.FC = () => {
                 >
                   <ShopIcon className="h-5 w-5 flex-shrink-0" />
                   <span>Shop</span>
-                </button>
-
-                {/* Wishlist */}
-                <button
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    router.push("/wishlist");
-                  }}
-                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
-                >
-                  <HeartIcon className="h-5 w-5 flex-shrink-0" />
-                  <span>Wishlist</span>
-                </button>
-
-                {/* Cart */}
-                <button
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    router.push("/cart");
-                  }}
-                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200 relative"
-                >
-                  <ShoppingCartIcon className="h-5 w-5 flex-shrink-0" />
-                  <span>Cart</span>
-                  {hasCart && (
-                    <span className="absolute right-3 top-3 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold leading-none rounded-full bg-red-500 text-white">
-                      {cartCount > 99 ? "99+" : cartCount > 9 ? "9+" : cartCount}
-                    </span>
-                  )}
                 </button>
 
                 {/* My Address */}
@@ -706,6 +709,7 @@ export const Header: React.FC = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
       </motion.header>
 
       {/* Background Overlay */}
