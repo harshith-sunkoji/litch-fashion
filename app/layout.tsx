@@ -14,14 +14,14 @@ export const metadata: Metadata = {
   description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
   generator: "v0.app",
   alternates: {
-    canonical: "https://litchfashions.in/",
+    canonical: "https://litchfashions.com/",
   },
   openGraph: {
     siteName: "Litch Fashions",
     title: "Contemporary Clothing for Modern Living | Litch Fashions",
     description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
     type: "website",
-    url: "https://litchfashions.in/",
+    url: "https://litchfashions.com/",
     images: [
       {
         url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/opengraph-litch-fashions.jpg",
