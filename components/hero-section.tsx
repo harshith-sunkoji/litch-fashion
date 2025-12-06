@@ -97,17 +97,22 @@ export function HeroSection() {
       >
         <div className="container-custom text-center text-white px-4 sm:px-6">
           <Reveal>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-7.5xl font-bold leading-[1] tracking-tight mb-2 sm:mb-4 space-y-1">
-              <div>
-                <AnimatedText text="Style that moves" delay={0.5} />
-              </div>
-              <div>
-                <AnimatedText text="with" delay={0.8} />
-              </div>
-              <div className="italic font-light">
-                <AnimatedText text="your mood." delay={1.1} />
-              </div>
-            </h1>
+           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-7.5xl font-bold leading-[1] tracking-tight mb-2 sm:mb-4 space-y-1">
+
+  <div className="whitespace-nowrap">
+    <AnimatedText text="Style that moves" delay={0.5} />
+  </div>
+
+  <div className="whitespace-nowrap">
+    <AnimatedText text="with" delay={0.8} />
+  </div>
+
+  <div className="italic font-light whitespace-nowrap">
+    <AnimatedText text="your mood." delay={1.1} />
+  </div>
+
+</h1>
+
 
           </Reveal>
 
