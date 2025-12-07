@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Header from "@/components/header";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import toast from "react-hot-toast";
 
 /**
  * CartPage
@@ -159,6 +160,8 @@ export default function CartPage() {
 
   // Checkout: create order doc with id = Date.now().toString(), then clear cart
   const handleCheckout = async () => {
+    toast.error("currently we are not accepting orders");
+    return;
     const user = auth.currentUser;
     if (!user) {
       router.push("/signin");
@@ -185,7 +188,7 @@ export default function CartPage() {
 
     const orderData = {
       id: orderId,
-      userId: user.uid,
+      userId: user!.uid,
       items: cartItems,
       subtotal,
       address: addressToUse,
@@ -199,7 +202,7 @@ export default function CartPage() {
       await setDoc(orderRef, orderData);
 
       // clear cart in user doc
-      const userRef = doc(firestore, "users", user.uid);
+      const userRef = doc(firestore, "users", user!.uid);
       await updateDoc(userRef, {
         items: [],
        cartUpdatedAt: deleteField()
@@ -405,6 +408,7 @@ export default function CartPage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         disabled={checkoutLoading}
+                        onClick={handleCheckout}
                         className="w-2/3 sm:w-full bg-black text-white py-2.5 sm:py-4 text-sm sm:text-base rounded-none font-light tracking-wide hover:bg-gray-900 transition disabled:opacity-60"
                       >
                         {checkoutLoading ? "Placing order…" : "Checkout"}

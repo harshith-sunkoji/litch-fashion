@@ -1,6 +1,7 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
+import { Toaster } from "react-hot-toast"
 import "./globals.css"
 
 const inter = Inter({
@@ -45,9 +46,9 @@ export const metadata: Metadata = {
     site: "@LitchFashions",
   },
   icons: {
-    icon: "/litch-logo.png",
-    shortcut: "litch-logo.png",
-    apple: "/litch-logo.png",
+    icon: "/512.png",
+    shortcut: "/32.png",
+    apple: "/180.png",
   },  
 }
 
@@ -59,7 +60,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} antialiased`}>
       <body className="font-sans bg-neutral-50 text-neutral-900 overflow-x-hidden">
-        {children}</body>
+        {children}
+          <Toaster
+          position="top-right"
+          reverseOrder={false}
+        />
+        </body>
     </html>
   )
 }

@@ -1,24 +1,22 @@
 "use client"
 import { motion } from "framer-motion"
-import { Instagram, Twitter, Facebook, ArrowUpRight } from "lucide-react"
+import { Instagram, Twitter, Facebook, ArrowUpRight, Youtube } from "lucide-react"
 
 export function Footer() {
   const currentYear = new Date().getFullYear()
 
   const footerLinks = {
     About: [
-      { name: "Our Story", href: "#" },
-      { name: "Sustainability", href: "#" },
+      { name: "Our Story", href: "/ourstory" },
     ],
     Support: [
-      { name: "Contact", href: "#" },
-      { name: "Shipping", href: "#" },
+      { name: "Contact", href: "/contact" },
     ],
   }
 
   const socialLinks = [
-    { name: "Instagram", icon: Instagram, href: "#" },
-    { name: "Twitter", icon: Twitter, href: "#" },
+    { name: "Instagram", icon: Instagram, href: "https://www.instagram.com/litch_fashions?igsh=ZjkwZGY3a2tuODgx" },
+    { name: "Twitter", icon: Youtube, href: "#" },
     { name: "Facebook", icon: Facebook, href: "#" },
   ]
 

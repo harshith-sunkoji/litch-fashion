@@ -6,4 +6,4 @@ Allow: /
 Host: https://litchfashions.com
 
 # Sitemaps
-Sitemap: https://litchfashions.com/sitemap.xml
+Sitemap: https://litchfashions.com/sitemap-0.xml
