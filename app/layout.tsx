@@ -11,7 +11,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: "Litch Fashions - Style that moves with your mood",
+  title: "Litch Fashions",
   description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
   generator: "v0.app",
   alternates: {
@@ -32,18 +32,6 @@ export const metadata: Metadata = {
       },
     ],
     locale: "en_IN",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Contemporary Clothing for Modern Living | Litch Fashions",
-    description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
-    images: [
-      {
-        url: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/opengraph-litch-fashions.jpg",
-        alt: "Litch Fashions contemporary clothing — timeless styles, designed in India",
-      },
-    ],
-    site: "@LitchFashions",
   },
   icons: {
     icon: "/favicon.ico",

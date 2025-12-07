@@ -123,7 +123,7 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.7, ease: [0.21, 0.47, 0.32, 0.98] }}
             >
-              Designed in India, crafted for everyday elegance - timeless clothing for modern living.
+              Designed in India, Litch Fashions crafted for everyday elegance - timeless clothing for modern living.
             </motion.p>
           </Reveal>
         </div>
