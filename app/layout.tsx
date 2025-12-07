@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     site: "@LitchFashions",
   },
   icons: {
-    icon: "/512.png",
+    icon: "/favicon.ico",
     shortcut: "/32.png",
     apple: "/180.png",
   },  
