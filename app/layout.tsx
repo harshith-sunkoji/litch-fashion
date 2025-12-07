@@ -11,7 +11,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: "Litch Fashions",
+  title: "Litch Fashions - Style that moves with your mood",
   description: "Designed in India, crafted for everyday elegance—timeless clothing collections.",
   generator: "v0.app",
   alternates: {
