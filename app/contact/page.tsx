@@ -11,7 +11,7 @@ import { BlurPanel } from "@/components/blur-panel"
 import { AnimatedText } from "@/components/animated-text"
 
 export default function ContactSection() {
-  const EMAIL = "litchfashions.official@gmail.com"
+  const EMAIL = "info.litchfashions@gmail.com"
   const PHONE = "+91 7013025261"
 
   const [copied, setCopied] = useState<"email" | "phone" | null>(null)
@@ -81,7 +81,7 @@ export default function ContactSection() {
                   </motion.div>
 
                   {/* Phone Card */}
-                  <motion.div
+                  {/* <motion.div
                     className="flex items-center gap-3 sm:gap-4 p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-neutral-200 bg-white/60 w-full"
                     whileHover={{ y: -2, scale: 1.01 }}
                     transition={{ type: "spring", stiffness: 400, damping: 25 }}
@@ -107,7 +107,7 @@ export default function ContactSection() {
                     >
                       <Copy className="w-4 h-4 sm:w-5 sm:h-5" />
                     </button>
-                  </motion.div>
+                  </motion.div> */}
 
                 </div>
 

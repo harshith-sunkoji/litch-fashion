@@ -34,9 +34,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
   },
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/32.png",
-    apple: "/180.png",
+    icon: "app/favicon.ico",
   },  
 }
 
