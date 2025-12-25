@@ -1,14 +1,15 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import Image from "next/image"
 import { Reveal } from "./reveal"
 import { collection, getDocs, query, where, limit } from "firebase/firestore"
 import { firestore } from "@/lib/firebaseConfig"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
-import router from "next/router"
+// removed unused router import
+import { ArrowRight } from "lucide-react"
 
 interface Product {
   id: string
@@ -35,7 +36,18 @@ interface Product {
 export function FeaturedProducts() {
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [currentMobileIndex, setCurrentMobileIndex] = useState(0)
   const router = useRouter()
+
+  useEffect(() => {
+    if (featuredProducts.length === 0) return
+
+    const timer = setInterval(() => {
+      setCurrentMobileIndex((prev) => (prev + 1) % featuredProducts.length)
+    }, 3000) // Change slides every 3 seconds
+
+    return () => clearInterval(timer)
+  }, [featuredProducts.length])
 
   useEffect(() => {
     const fetchLimitedEditionProducts = async () => {
@@ -101,23 +113,23 @@ export function FeaturedProducts() {
           </div>
 
           {/* Skeleton Products */}
-         {/* Skeleton Products */}
-<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 justify-center">
-  {[...Array(4)].map((_, i) => (
-    <div
-      key={i}
-      className="animate-pulse bg-white rounded-xl lg:rounded-2xl shadow-sm p-3 lg:p-4 w-full"
-    >
-      {/* Image */}
-      <div className="w-full aspect-[3/4] bg-gray-200 rounded-lg mb-3 lg:mb-4" />
+          {/* Skeleton Products */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 justify-center">
+            {[...Array(4)].map((_, i) => (
+              <div
+                key={i}
+                className="animate-pulse bg-white rounded-xl lg:rounded-2xl shadow-sm p-3 lg:p-4 w-full"
+              >
+                {/* Image */}
+                <div className="w-full aspect-[3/4] bg-gray-200 rounded-lg mb-3 lg:mb-4" />
 
-      {/* Text lines */}
-      <div className="h-4 bg-gray-200 rounded w-4/5 mb-2" />
-      <div className="h-3 bg-gray-200 rounded w-3/5 mb-2" />
-      <div className="h-4 bg-gray-200 rounded w-2/3" />
-    </div>
-  ))}
-</div>
+                {/* Text lines */}
+                <div className="h-4 bg-gray-200 rounded w-4/5 mb-2" />
+                <div className="h-3 bg-gray-200 rounded w-3/5 mb-2" />
+                <div className="h-4 bg-gray-200 rounded w-2/3" />
+              </div>
+            ))}
+          </div>
 
         </div>
       </section>
@@ -144,38 +156,88 @@ export function FeaturedProducts() {
             No limited edition products found.
           </div>
         ) : (
-          <motion.div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 justify-center"
-            initial="hidden"
-            animate="visible"
-            variants={{
-              hidden: { opacity: 0 },
-              visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
-            }}
-          >
-            {featuredProducts.map((product) => (
-              <motion.div
-                key={product.id}
-                variants={{
-                  hidden: { opacity: 0, y: 20 },
-                  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-                }}
-              >
-                <HoverProductCard product={product} onClick={() => handleProductClick(product.id)} />
-              </motion.div>
-            ))}
-          </motion.div>
+          <>
+            {/* --- DESKTOP/TABLET VIEW (Grid) --- */}
+            <motion.div
+              // Added "hidden sm:grid" to hide this grid on mobile
+              className="hidden sm:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 justify-center"
+              initial="hidden"
+              animate="visible"
+              variants={{
+                hidden: { opacity: 0 },
+                visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
+              }}
+            >
+              {featuredProducts.map((product) => (
+                <motion.div
+                  key={product.id}
+                  variants={{
+                    hidden: { opacity: 0, y: 20 },
+                    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
+                  }}
+                >
+                  <HoverProductCard product={product} onClick={() => handleProductClick(product.id)} />
+                </motion.div>
+              ))}
+            </motion.div>
+
+            {/* --- MOBILE VIEW (Auto-Playing Card) --- */}
+            {/* Wrapper for Mobile View */}
+            <div className="block sm:hidden w-full flex flex-col gap-2">
+              {/* Carousel Container */}
+              <div className="relative h-[580px] w-full flex items-center justify-center overflow-hidden">
+                <AnimatePresence>
+                  {featuredProducts.length > 0 && (
+                    <motion.div
+                      key={featuredProducts[currentMobileIndex].id}
+                      initial={{ opacity: 0, scale: 1.05, filter: "blur(8px)" }}
+                      animate={{ opacity: 1, scale: 1, filter: "blur(0px)", zIndex: 1 }}
+                      exit={{ opacity: 0, scale: 0.95, filter: "blur(8px)", zIndex: 0 }}
+                      transition={{ duration: 0.8, ease: "easeInOut" }}
+                      className="absolute w-full max-w-[340px] px-4"
+                    >
+                      <HoverProductCard
+                        product={featuredProducts[currentMobileIndex]}
+                        onClick={() => handleProductClick(featuredProducts[currentMobileIndex].id)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Animated Pill Indicators (Below Cards) */}
+              <div className="flex justify-center gap-2 z-10">
+                <div className="flex gap-2 p-2 rounded-full bg-neutral-100/50 backdrop-blur-sm">
+                  {featuredProducts.map((_, idx) => (
+                    <motion.div
+                      key={idx}
+                      layout
+                      initial={false}
+                      animate={{
+                        width: idx === currentMobileIndex ? 32 : 8,
+                        backgroundColor: idx === currentMobileIndex ? "#0a0a0a" : "#d1d5db",
+                      }}
+                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                      className="h-2 rounded-full cursor-pointer hover:bg-neutral-400"
+                      onClick={() => setCurrentMobileIndex(idx)}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </>
         )}
-         <div className="flex justify-center mt-8">
-    <motion.button
-      onClick={() => router.push("/shop")}
-      className="px-6 py-3 bg-black text-white  font-semibold text-lg hover:bg-gray-800 transition-all duration-200"
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-    >
-      View All Products
-    </motion.button>
-  </div>
+        <div className="flex justify-center mt-12 lg:mt-16">
+          <motion.button
+            onClick={() => router.push("/shop")}
+            className="group relative inline-flex items-center gap-3 px-8 py-4 bg-neutral-900 text-white rounded-full font-medium text-lg overflow-hidden transition-all duration-300 hover:bg-black hover:shadow-xl hover:scale-105 hover:gap-4 ring-1 ring-transparent hover:ring-neutral-900/50"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            <span>View All Products</span>
+            <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
+          </motion.button>
+        </div>
       </div>
     </section>
   )
@@ -257,14 +319,14 @@ function HoverProductCard({ product, onClick }: { product: Product; onClick: () 
                 ? product.color.toLowerCase() === "black"
                   ? "bg-black"
                   : product.color.toLowerCase() === "white"
-                  ? "bg-white"
-                  : product.color.toLowerCase() === "red"
-                  ? "bg-red-500"
-                  : product.color.toLowerCase() === "blue"
-                  ? "bg-blue-600"
-                  : product.color.toLowerCase() === "green"
-                  ? "bg-green-700"
-                  : "bg-gray-400"
+                    ? "bg-white"
+                    : product.color.toLowerCase() === "red"
+                      ? "bg-red-500"
+                      : product.color.toLowerCase() === "blue"
+                        ? "bg-blue-600"
+                        : product.color.toLowerCase() === "green"
+                          ? "bg-green-700"
+                          : "bg-gray-400"
                 : "bg-gray-400"
             )}
           />
@@ -305,13 +367,13 @@ function HoverProductCard({ product, onClick }: { product: Product; onClick: () 
             </div>
             {product.rating > 0 && <span className="text-xs text-gray-500">{product.rating.toFixed(1)}</span>}
           </div>
- 
+
 
         </div>
-        
+
       </div>
-      
+
     </div>
-    
+
   )
 }

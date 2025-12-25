@@ -155,7 +155,7 @@ export default function AuthCard(): JSX.Element {
 
         // Create username mapping if available
         if (googleUser.displayName) {
-          await setDoc(doc(firestore, "usernames", googleUser.displayName.toLowerCase()), {
+          await setDoc(doc(firestore, "users", googleUser.displayName.toLowerCase()), {
             uid: googleUser.uid,
             email: googleUser.email,
           })

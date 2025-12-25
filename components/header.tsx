@@ -1,4 +1,3 @@
-// src/components/Header.tsx
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -65,10 +64,24 @@ const MenuToggle = ({
 /* ---------- Icon components (unchanged) ---------- */
 function OrdersIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-      <line x1="3" y1="6" x2="21" y2="6" />
-      <path d="M16 10a4 4 0 0 1-8 0" />
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* 3D Box Shape */}
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+      {/* Top Flaps */}
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+      {/* Vertical Center Line */}
+      <line x1="12" y1="22.08" x2="12" y2="12" />
     </svg>
   )
 }
@@ -184,12 +197,17 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
     ? currentUser.displayName.split(" ")[0]
     : currentUser?.email?.split("@")[0] ?? "Guest";
 
-  const menuItems = [
-    { icon: OrdersIcon, label: "Orders", href: "#" },
+  let menuItems = [
+    { icon: OrdersIcon, label: "Orders", href: "/orders" },
     { icon: ShopIcon, label: "My Address", href: "/address" },
     { icon: ContactIcon, label: "Contact Us", href: "#" },
     // { icon: EditIcon, label: "Edit Profile", href: "#" },
   ];
+
+  // In mobile view, "Orders" and "My Address" are already shown in the main menu, so remove them from dropdown
+  if (isMobile) {
+    menuItems = menuItems.filter(item => item.label !== "Orders" && item.label !== "My Address");
+  }
 
   const dropdownClasses = cn(
     "absolute right-0 mt-2 w-64 rounded-lg border border-white/[0.02] backdrop-blur-md shadow-lg overflow-hidden",
@@ -672,6 +690,18 @@ export const Header: React.FC = () => {
                 >
                   <ShopIcon className="h-5 w-5 flex-shrink-0" />
                   <span>Shop</span>
+                </button>
+
+                {/* orders */}
+                <button
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    router.push("/orders");
+                  }}
+                  className="flex items-center gap-x-3 w-full p-3 text-white hover:text-white/80 hover:bg-white/10 rounded-lg transition-all duration-200"
+                >
+                  <OrdersIcon className="h-5 w-5 flex-shrink-0" />
+                  <span>Orders</span>
                 </button>
 
                 {/* My Address */}
