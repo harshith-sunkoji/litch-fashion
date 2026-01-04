@@ -32,9 +32,6 @@ export const metadata: Metadata = {
       },
     ],
     locale: "en_IN",
-  },
-  icons: {
-    icon: "app/favicon.ico",
   },  
 }
 
