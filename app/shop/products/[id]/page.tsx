@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { doc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, query, where, orderBy, limit, startAfter, getDocs } from "firebase/firestore";
 import { firestore, auth } from "@/lib/firebaseConfig";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Star, User } from "lucide-react";
 import Header from "@/components/header";
 import { addToCart } from "@/lib/cartActions";
 
@@ -23,12 +23,66 @@ export default function ProductDetailPage() {
   const [userDoc, setUserDoc] = useState<any>(null);
   const [alreadyInCart, setAlreadyInCart] = useState(false);
 
+  // Reviews State
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [lastReviewDoc, setLastReviewDoc] = useState<any>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [hasMoreReviews, setHasMoreReviews] = useState(true);
+
   // Fetch product and user doc
   useEffect(() => {
     if (!id) return;
     fetchProduct();
     fetchUser();
+    fetchReviews(true); // Initial load
   }, [id]);
+
+  const fetchReviews = async (isInitial = false) => {
+    if (!id) return;
+    if (isInitial) {
+      setReviews([]);
+      setLastReviewDoc(null);
+      setHasMoreReviews(true);
+    }
+
+    try {
+      setReviewsLoading(true);
+      const reviewsRef = collection(firestore, "reviews");
+      let q = query(
+        reviewsRef,
+        where("productId", "==", id),
+        orderBy("stars", "desc"),
+        orderBy("createdAt", "desc"),
+        limit(2)
+      );
+
+      if (!isInitial && lastReviewDoc) {
+        q = query(
+          reviewsRef,
+          where("productId", "==", id),
+          orderBy("stars", "desc"),
+          orderBy("createdAt", "desc"),
+          startAfter(lastReviewDoc),
+          limit(3)
+        );
+      }
+
+      const snapshot = await getDocs(q);
+      const newReviews = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+      if (snapshot.docs.length < 3) {
+        setHasMoreReviews(false);
+      } else {
+        setLastReviewDoc(snapshot.docs[snapshot.docs.length - 1]);
+      }
+
+      setReviews(prev => isInitial ? newReviews : [...prev, ...newReviews]);
+    } catch (err) {
+      console.error("Error fetching reviews:", err);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
 
   const fetchProduct = async () => {
     try {
@@ -37,7 +91,14 @@ export default function ProductDetailPage() {
       const docSnap = await getDoc(docRef);
 
       if (docSnap.exists()) {
-        setProduct({ id: docSnap.id, ...docSnap.data() });
+        const data = docSnap.data();
+        const calculatedRating = data.ratingCount > 0 ? (data.ratingSum / data.ratingCount) : (data.rating || 0);
+        setProduct({
+          id: docSnap.id,
+          ...data,
+          rating: calculatedRating,
+          ratingCount: data.ratingCount || 0
+        });
       } else {
         setProduct(null);
       }
@@ -48,7 +109,7 @@ export default function ProductDetailPage() {
     }
   };
 
- 
+
   const fetchUser = async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -115,9 +176,9 @@ export default function ProductDetailPage() {
   // Sizes sorted logically
   const allSizes = product?.sizes
     ? Object.keys(product.sizes).sort((a, b) => {
-        const sizeOrder = { XS: 0, S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
-        return (sizeOrder[a as keyof typeof sizeOrder] || 6) - (sizeOrder[b as keyof typeof sizeOrder] || 6);
-      })
+      const sizeOrder = { XS: 0, S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
+      return (sizeOrder[a as keyof typeof sizeOrder] || 6) - (sizeOrder[b as keyof typeof sizeOrder] || 6);
+    })
     : [];
 
   const hasAvailableSizes = product?.sizes
@@ -199,9 +260,8 @@ export default function ProductDetailPage() {
                     <button
                       key={index}
                       onClick={() => setCurrentImageIndex(index)}
-                      className={`flex-shrink-0 relative w-16 h-16 rounded-md overflow-hidden border transition-all duration-200 ${
-                        currentImageIndex === index ? "border-black" : "border-gray-300 hover:border-gray-500"
-                      }`}
+                      className={`flex-shrink-0 relative w-16 h-16 rounded-md overflow-hidden border transition-all duration-200 ${currentImageIndex === index ? "border-black" : "border-gray-300 hover:border-gray-500"
+                        }`}
                     >
                       <Image src={img} alt="" fill className="object-cover" />
                     </button>
@@ -214,35 +274,58 @@ export default function ProductDetailPage() {
             <div className="space-y-2">
               <div>
                 <h1 className="text-2xl font-bold text-gray-900 leading-tight capitalize">{product.name}</h1>
-                <p className="text-lg text-gray-600">{product.subCategory || "Premium Quality Product"}</p>
+                <p className="text-lg text-gray-600 mb-2">{product.subCategory || "Premium Quality Product"}</p>
+
+                {/* Rating */}
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="flex">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <svg
+                        key={star}
+                        className={`w-4 h-4 ${star <= Math.floor(product.rating || 0)
+                          ? "text-yellow-400 fill-current"
+                          : "text-gray-300"
+                          }`}
+                        viewBox="0 0 20 20"
+                      >
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                    ))}
+                  </div>
+                  <span className="text-sm text-gray-600">
+                    {product.rating > 0
+                      ? `${product.rating.toFixed(1)}${product.ratingCount ? ` (${product.ratingCount} reviews)` : ''}`
+                      : "No reviews yet"}
+                  </span>
+                </div>
               </div>
 
               {/* Price Section */}
               <div className="space-y-1">
-  <div className="flex items-baseline gap-2">
-    {/* Discounted Price */}
-    <span className="text-2xl font-bold text-gray-900">
-       ₹{Math.round(product.mrp).toLocaleString()}
-    </span>
+                <div className="flex items-baseline gap-2">
+                  {/* Discounted Price */}
+                  <span className="text-2xl font-bold text-gray-900">
+                    ₹{Math.round(product.mrp).toLocaleString()}
+                  </span>
 
-    {/* Show MRP struck through if discount exists */}
-    {product.discountPercent && product.discountPercent > 0 && (
-      <span className="text-sm text-gray-500 line-through">
-         MRP ₹{Math.round(product.mrp +(product.mrp * (product.discountPercent || 0) / 100)).toLocaleString()}
-      
-      </span>
-    )}
+                  {/* Show MRP struck through if discount exists */}
+                  {product.discountPercent && product.discountPercent > 0 && (
+                    <span className="text-sm text-gray-500 line-through">
+                      MRP ₹{Math.round(product.mrp + (product.mrp * (product.discountPercent || 0) / 100)).toLocaleString()}
 
-    {/* Show discount percentage */}
-    {product.discountPercent && product.discountPercent > 0 && (
-      <span className="text-sm text-green-600 font-medium">
-        {product.discountPercent}% off
-      </span>
-    )}
-  </div>
-  <p className="text-sm text-gray-600">Inclusive of all taxes</p>
-  <p className="text-xs text-gray-500">(Also includes all applicable duties)</p>
-</div>
+                    </span>
+                  )}
+
+                  {/* Show discount percentage */}
+                  {product.discountPercent && product.discountPercent > 0 && (
+                    <span className="text-sm text-green-600 font-medium">
+                      {product.discountPercent}% off
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-gray-600">Inclusive of all taxes</p>
+                <p className="text-xs text-gray-500">(Also includes all applicable duties)</p>
+              </div>
 
               {/* Size Selection */}
               <div className="space-y-4">
@@ -263,13 +346,12 @@ export default function ProductDetailPage() {
                           whileHover={!isOutOfStock ? { scale: 1.02 } : {}}
                           whileTap={!isOutOfStock ? { scale: 0.98 } : {}}
                           onClick={() => !isOutOfStock && setSelectedSize(size)}
-                          className={`p-4 rounded-lg border-2 text-center transition-all duration-200 relative overflow-hidden ${
-                            isOutOfStock
-                              ? "border-gray-200 text-gray-400 cursor-not-allowed bg-gray-50"
-                              : isSelected
+                          className={`p-4 rounded-lg border-2 text-center transition-all duration-200 relative overflow-hidden ${isOutOfStock
+                            ? "border-gray-200 text-gray-400 cursor-not-allowed bg-gray-50"
+                            : isSelected
                               ? "border-black bg-black text-white"
                               : "border-gray-300 text-gray-900 hover:border-gray-400"
-                          }`}
+                            }`}
                           disabled={isOutOfStock}
                         >
                           <span className={`font-medium text-sm ${isOutOfStock ? "line-through" : ""}`}>{size}</span>
@@ -298,23 +380,21 @@ export default function ProductDetailPage() {
                   whileHover={hasAvailableSizes ? { scale: 1.02 } : {}}
                   whileTap={hasAvailableSizes ? { scale: 0.98 } : {}}
                   onClick={handleAddToCart}
-                  disabled={!hasAvailableSizes|| product.sizes?.[selectedSize] === 0}
-                  className={`w-full py-4 rounded-lg font-semibold text-lg transition-all duration-200 shadow-sm ${
-                    !hasAvailableSizes || product.sizes?.[selectedSize] === 0
-                      ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      : "bg-black text-white hover:bg-gray-800"
-                  }`}
+                  disabled={!hasAvailableSizes || product.sizes?.[selectedSize] === 0}
+                  className={`w-full py-4 rounded-lg font-semibold text-lg transition-all duration-200 shadow-sm ${!hasAvailableSizes || product.sizes?.[selectedSize] === 0
+                    ? "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    : "bg-black text-white hover:bg-gray-800"
+                    }`}
                 >
-                  {alreadyInCart ? "Go To Cart" : !hasAvailableSizes ? "Out of Stock" : !selectedSize ?"Add to Bag" : product.sizes?.[selectedSize] === 0 ? "Size Out of Stock" : "Add to Bag"}
+                  {alreadyInCart ? "Go To Cart" : !hasAvailableSizes ? "Out of Stock" : !selectedSize ? "Add to Bag" : product.sizes?.[selectedSize] === 0 ? "Size Out of Stock" : "Add to Bag"}
                 </motion.button>
 
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={toggleWishlist}
-                  className={`w-full py-4 rounded-lg font-semibold text-lg border-2 transition-all duration-200 flex items-center justify-center gap-2 ${
-                    isFavourite ? "border-red-500 text-red-500 bg-red-50" : "border-gray-300 text-gray-900 hover:border-gray-400"
-                  }`}
+                  className={`w-full py-4 rounded-lg font-semibold text-lg border-2 transition-all duration-200 flex items-center justify-center gap-2 ${isFavourite ? "border-red-500 text-red-500 bg-red-50" : "border-gray-300 text-gray-900 hover:border-gray-400"
+                    }`}
                 >
                   <Heart size={20} className={isFavourite ? "fill-current" : ""} />
                   Favourite {isFavourite ? "😍" : "😊"}
@@ -366,6 +446,74 @@ export default function ProductDetailPage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* REVIEWS SECTION */}
+      <section className="bg-gray-50 py-16">
+        <div className="max-w-4xl mx-auto px-6">
+          <h2 className="text-2xl font-bold mb-8 text-gray-900">Customer Reviews</h2>
+
+          {reviews.length === 0 && !reviewsLoading ? (
+            <div className="text-center py-10 bg-white rounded-xl shadow-sm border border-gray-100">
+              <p className="text-gray-500">No reviews yet. Be the first to review!</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {reviews.map((review) => (
+                <div key={review.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 transition-shadow hover:shadow-md">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center text-gray-500">
+                        <User size={18} />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-900">{review.userName || "Anonymous"}</p>
+                        <p className="text-xs text-gray-400">
+                          {review.createdAt?.seconds
+                            ? new Date(review.createdAt.seconds * 1000).toLocaleDateString()
+                            : "Recently"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-1 bg-amber-50 px-2 py-1 rounded-full">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={14}
+                          className={star <= review.stars ? "fill-amber-400 text-amber-400" : "fill-gray-200 text-gray-200"}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {review.comment && (
+                    <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-line mb-4">
+                      {review.comment}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {reviewsLoading && (
+            <div className="flex justify-center py-8">
+              <div className="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin"></div>
+            </div>
+          )}
+
+          {!reviewsLoading && hasMoreReviews && reviews.length > 0 && (
+            <div className="mt-8 text-center">
+              <button
+                onClick={() => fetchReviews(false)}
+                className="px-6 py-2 border border-gray-300 rounded-full text-sm font-medium hover:bg-gray-50 transition-colors"
+                disabled={reviewsLoading}
+              >
+                Show More Reviews
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </>

@@ -24,6 +24,7 @@ interface Product {
   dimensions?: string
   description: string
   rating: number
+  ratingCount?: number
   sizes: { [key: string]: number }
   discountPercent?: number
   mrp: number
@@ -73,7 +74,8 @@ export function FeaturedProducts() {
             color: data.color || "N/A",
             quickLookImages: data.images || [],
             description: data.description || "No description available",
-            rating: data.rating || 0,
+            rating: data.ratingCount > 0 ? (data.ratingSum / data.ratingCount) : (data.rating || 0),
+            ratingCount: data.ratingCount || 0,
             sizes: data.sizes || {},
             discountPercent: data.discountPercent,
             mrp: data.mrp,
@@ -365,7 +367,11 @@ function HoverProductCard({ product, onClick }: { product: Product; onClick: () 
                 </svg>
               ))}
             </div>
-            {product.rating > 0 && <span className="text-xs text-gray-500">{product.rating.toFixed(1)}</span>}
+            <span className="text-xs text-gray-500">
+              {product.rating > 0
+                ? `${product.rating.toFixed(1)}${product.ratingCount ? ` (${product.ratingCount})` : ''}`
+                : "No reviews"}
+            </span>
           </div>
 
 

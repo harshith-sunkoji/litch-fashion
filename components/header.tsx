@@ -118,6 +118,14 @@ function UserIcon(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+function WalletIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5" />
+      <path d="M16 12h6" />
+    </svg>
+  )
+}
 function HeartIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -188,9 +196,10 @@ interface ProfileDropdownProps {
   isMobile?: boolean;
   currentUser: User | null;
   onSignOut?: () => void;
+  walletAmount?: number;
 }
 
-function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, currentUser, onSignOut }: ProfileDropdownProps) {
+function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, currentUser, onSignOut, walletAmount = 0 }: ProfileDropdownProps) {
   const router = useRouter();
 
   const userFirstName = currentUser?.displayName
@@ -210,7 +219,7 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
   }
 
   const dropdownClasses = cn(
-    "absolute right-0 mt-2 w-64 rounded-lg border border-white/[0.02] backdrop-blur-md shadow-lg overflow-hidden",
+    "absolute right-0 mt-2 w-72 rounded-lg border border-white/[0.02] backdrop-blur-md shadow-lg overflow-hidden",
     isScrolled ? "bg-white/95 text-neutral-900" : "bg-black/95 text-white",
     isMobile ? "top-full left-0 w-full mt-1" : "top-full"
   );
@@ -289,13 +298,26 @@ function ProfileDropdown({ isOpen, onClose, isScrolled, isMobile = false, curren
             transition={{ duration: 0.2 }}
           >
             <div className={cn("p-4 border-b border-white/10", welcomeBgClass)}>
-              <div className="flex items-center gap-x-3">
-                <div className={cn("p-2 rounded-full", welcomeIconBgClass)}>
-                  <UserIcon className={cn("h-4 w-4", welcomeTextClass)} />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-x-3">
+                  <div className={cn("p-2 rounded-full", welcomeIconBgClass)}>
+                    <UserIcon className={cn("h-4 w-4", welcomeTextClass)} />
+                  </div>
+                  <div>
+                    <p className={cn("text-xs font-medium opacity-80", welcomeTextClass)}>Welcome</p>
+                    <p className={cn("text-sm font-semibold", welcomeTextClass)}>{userFirstName}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className={cn("text-sm font-medium", welcomeTextClass)}>Welcome</p>
-                  <p className={cn("text-sm font-semibold", welcomeTextClass)}>{userFirstName}</p>
+
+                {/* Wallet Amount Display */}
+                <div className="flex flex-col items-end">
+                  <div className="flex items-center gap-1 text-xs opacity-70 mb-0.5">
+                    <WalletIcon className="w-3 h-3" />
+                    <span>Wallet</span>
+                  </div>
+                  <span className={cn("text-sm font-bold", welcomeTextClass)}>
+                    ₹{walletAmount.toLocaleString('en-IN')}
+                  </span>
                 </div>
               </div>
             </div>
@@ -356,6 +378,7 @@ export const Header: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [cartCount, setCartCount] = useState<number>(0);
+  const [walletAmount, setWalletAmount] = useState<number>(0);
   const [hasCart, setHasCart] = useState<boolean>(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -368,10 +391,11 @@ export const Header: React.FC = () => {
     return () => unsubscribe();
   }, []);
 
-  // Realtime cart listener (sums quantity from data.items array when present)
+  // Realtime cart listener and wallet fetch
   useEffect(() => {
     if (!currentUser) {
       setCartCount(0);
+      setWalletAmount(0);
       setHasCart(false);
       return;
     }
@@ -381,6 +405,9 @@ export const Header: React.FC = () => {
       userDocRef,
       (snap) => {
         const data = snap.data() as any | undefined;
+
+        // Wallet Amount
+        setWalletAmount(data?.walletAmount || 0);
 
         // Preferred: data.items is an array of maps (with .quantity)
         const itemsArray = Array.isArray(data?.items) ? data.items : null;
@@ -621,6 +648,7 @@ export const Header: React.FC = () => {
                     onClose={() => setIsProfileDropdownOpen(false)}
                     isScrolled={isScrolled}
                     currentUser={currentUser}
+                    walletAmount={walletAmount}
                   />
                 </motion.div>
               </div>
@@ -733,6 +761,7 @@ export const Header: React.FC = () => {
                     isScrolled={isScrolled}
                     isMobile={true}
                     currentUser={currentUser}
+                    walletAmount={walletAmount}
                   />
                 </div>
               </div>

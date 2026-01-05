@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, getDoc, updateDoc, setDoc, serverTimestamp,deleteField  } from "firebase/firestore";
+import { doc, getDoc, updateDoc, setDoc, serverTimestamp, deleteField } from "firebase/firestore";
 import { firestore, auth } from "@/lib/firebaseConfig";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -10,14 +10,6 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/header";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
-
-/**
- * CartPage
- * - single read on mount to fetch user doc
- * - optimistic updates for quantity/remove using updateDoc
- * - quick-add address in modal (setDoc with merge to support new users)
- * - checkout writes an order doc with id = Date.now().toString() and clears cart
- */
 
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<any[]>([]);
@@ -42,6 +34,11 @@ export default function CartPage() {
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
 
+  // Wallet & Payment State
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [useWallet, setUseWallet] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState<"cod" | "online" | null>(null);
+
   const defaultAddr = addressesState.find((a) => a.isDefault) ?? null;
 
   // ✅ Single read on mount: wait for auth state then fetch user doc once
@@ -60,10 +57,12 @@ export default function CartPage() {
           const data = userSnap.data();
           setCartItems(data.items || []);
           setAddressesState(data.addresses || []);
+          setWalletBalance(data.walletAmount || 0);
         } else {
           // New user — empty cart / addresses
           setCartItems([]);
           setAddressesState([]);
+          setWalletBalance(0);
         }
       } catch (err) {
         console.error("Error loading cart:", err);
@@ -160,8 +159,7 @@ export default function CartPage() {
 
   // Checkout: create order doc with id = Date.now().toString(), then clear cart
   const handleCheckout = async () => {
-    toast.error("currently we are not accepting orders");
-    return;
+
     const user = auth.currentUser;
     if (!user) {
       router.push("/signin");
@@ -181,17 +179,38 @@ export default function CartPage() {
       return;
     }
 
+    if (!paymentMethod) {
+      toast.error("Please select a payment method");
+      return;
+    }
+
     setCheckoutLoading(true);
 
     const orderId = Date.now().toString(); // doc id = millisec epoch
     const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
+
+    // Calculate final amounts
+    const shippingFee = paymentMethod === "cod" ? 50 : 0;
+    const totalBeforeWallet = subtotal + shippingFee;
+    let walletDeduction = 0;
+
+    if (useWallet && walletBalance > 0) {
+      walletDeduction = Math.min(walletBalance, totalBeforeWallet);
+    }
+
+    const finalAmount = totalBeforeWallet - walletDeduction;
 
     const orderData = {
       id: orderId,
       userId: user!.uid,
       items: cartItems,
       subtotal,
+      shippingFee,
+      walletDeduction,
+      finalAmount,
+      paymentMethod,
       address: addressToUse,
+      email: user.email,
       status: "pending",
       createdAtMillis: Date.now(),
       createdAt: serverTimestamp(),
@@ -201,15 +220,24 @@ export default function CartPage() {
       const orderRef = doc(firestore, "orders", orderId);
       await setDoc(orderRef, orderData);
 
-      // clear cart in user doc
+      // Updates User Doc: Clear Cart AND Deduct Wallet Balance if used
       const userRef = doc(firestore, "users", user!.uid);
-      await updateDoc(userRef, {
+      const userUpdateData: any = {
         items: [],
-       cartUpdatedAt: deleteField()
-      });
+        cartUpdatedAt: deleteField()
+      };
+
+      if (walletDeduction > 0) {
+        userUpdateData.walletAmount = walletBalance - walletDeduction;
+      }
+
+      await updateDoc(userRef, userUpdateData);
 
       // update local state
       setCartItems([]);
+      if (walletDeduction > 0) {
+        setWalletBalance(prev => prev - walletDeduction);
+      }
 
       // navigate to success page (adjust path as you like)
       router.push(`/order-success/${orderId}`);
@@ -222,6 +250,17 @@ export default function CartPage() {
   };
 
   const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
+
+  // Render Logic Helpers
+  const shippingFee = paymentMethod === "cod" ? 50 : 0;
+
+  let walletDeduction = 0;
+  if (useWallet && walletBalance > 0) {
+    // Logic: Wallet can cover subtotal + shipping
+    walletDeduction = Math.min(walletBalance, subtotal + shippingFee);
+  }
+
+  const finalTotal = (subtotal + shippingFee) - walletDeduction;
 
   if (loading) {
     return (
@@ -247,13 +286,13 @@ export default function CartPage() {
                 <div className="text-sm text-yellow-900">Add a delivery address now to continue with checkout.</div>
               </div>
               <div className="flex gap-2">
-               
+
 
                 <button
                   onClick={() => router.push("/address")}
                   className="px-4 py-2 border border-black text-black rounded-md"
                 >
-                  Add Address 
+                  Add Address
                 </button>
               </div>
             </div>
@@ -379,7 +418,26 @@ export default function CartPage() {
 
               {/* Order summary (right) */}
               <aside className="lg:col-span-4">
-                <div className="sticky top-28">
+                <div className="sticky top-28 space-y-4">
+
+                  {/* WALLET SECTION */}
+                  {walletBalance > 0 && (
+                    <div className="border border-gray-200 rounded-md p-4 bg-white shadow-sm">
+                      <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={useWallet}
+                          onChange={(e) => setUseWallet(e.target.checked)}
+                          className="mt-1 w-4 h-4 text-black border-gray-300 rounded focus:ring-black"
+                        />
+                        <div className="flex-1">
+                          <p className="font-medium text-gray-900">Use Wallet Balance</p>
+                          <p className="text-sm text-gray-500">Available: ₹{walletBalance.toLocaleString('en-IN')}</p>
+                        </div>
+                      </label>
+                    </div>
+                  )}
+
                   <div className="border border-gray-200 rounded-md p-4 sm:p-6 bg-white shadow-sm w-full max-w-sm mx-auto lg:max-w-full">
                     <h2 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Order Summary</h2>
 
@@ -391,27 +449,75 @@ export default function CartPage() {
 
                       <div className="flex justify-between">
                         <span>Shipping</span>
-                        <span className="text-sm text-gray-600">Free (Premium Express)</span>
+                        {paymentMethod === 'cod' ? (
+                          <span>₹50.00</span>
+                        ) : (
+                          <span className={paymentMethod === 'online' ? "text-green-600" : "text-gray-500"}>
+                            {paymentMethod === 'online' ? "Free" : "--"}
+                          </span>
+                        )}
                       </div>
+
+                      {useWallet && walletDeduction > 0 && (
+                        <div className="flex justify-between text-green-600">
+                          <span>Wallet Used</span>
+                          <span>- ₹{walletDeduction.toFixed(2)}</span>
+                        </div>
+                      )}
                     </div>
 
                     <hr className="border-t border-gray-200 my-3 sm:my-4" />
 
-                    <div className="flex justify-between items-center mb-3 sm:mb-4">
-                      <span className="text-sm font-medium">Estimated Total</span>
-                      <span className="text-lg font-bold">₹{subtotal.toFixed(2)}</span>
+                    <div className="flex justify-between items-center mb-6">
+                      <span className="text-sm font-medium">Final To Pay</span>
+                      <span className="text-lg font-bold">₹{Math.max(0, finalTotal).toFixed(2)}</span>
+                    </div>
+
+                    {/* PAYMENT METHOD SELECTION */}
+                    <div className="mb-6 space-y-3">
+                      <p className="font-semibold text-sm text-gray-900">Payment Method</p>
+
+                      <label className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'cod' ? 'border-black bg-gray-50 ring-1 ring-black' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="payment"
+                            value="cod"
+                            checked={paymentMethod === 'cod'}
+                            onChange={() => setPaymentMethod('cod')}
+                            className="w-4 h-4 text-black border-gray-300 focus:ring-black"
+                          />
+                          <span className="text-sm font-medium">Cash on Delivery</span>
+                        </div>
+                        <span className="text-xs text-gray-500">+₹50</span>
+                      </label>
+
+                      <label className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${paymentMethod === 'online' ? 'border-black bg-gray-50 ring-1 ring-black' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="payment"
+                            value="online"
+                            checked={paymentMethod === 'online'}
+                            onChange={() => setPaymentMethod('online')}
+                            className="w-4 h-4 text-black border-gray-300 focus:ring-black"
+                          />
+                          <span className="text-sm font-medium">Pay Online</span>
+                        </div>
+                        <span className="text-xs text-green-600 font-medium">Free Shipping</span>
+                      </label>
                     </div>
 
                     {/* Checkout button */}
                     <div className="flex justify-center sm:justify-stretch">
                       <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        disabled={checkoutLoading}
+                        whileHover={!checkoutLoading && paymentMethod ? { scale: 1.02 } : {}}
+                        whileTap={!checkoutLoading && paymentMethod ? { scale: 0.98 } : {}}
+                        disabled={checkoutLoading || !paymentMethod}
                         onClick={handleCheckout}
-                        className="w-2/3 sm:w-full bg-black text-white py-2.5 sm:py-4 text-sm sm:text-base rounded-none font-light tracking-wide hover:bg-gray-900 transition disabled:opacity-60"
+                        className="w-2/3 sm:w-full bg-black text-white py-2.5 sm:py-4 text-sm sm:text-base rounded-none font-light tracking-wide hover:bg-gray-900 transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {checkoutLoading ? "Placing order…" : "Checkout"}
+                        {checkoutLoading ? "Placing order…" : `Pay ₹${Math.max(0, finalTotal).toFixed(2)}`}
                       </motion.button>
                     </div>
                   </div>
@@ -448,25 +554,25 @@ export default function CartPage() {
 
                 {/* Modal Body */}
                 <div className="p-6">
-                <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-  <h4 className="text-lg font-semibold text-gray-900 mb-0">SAVED ADDRESS</h4>
+                  <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <h4 className="text-lg font-semibold text-gray-900 mb-0">SAVED ADDRESS</h4>
 
-  <div className="flex items-center gap-2">
-    <button
-      onClick={() => {
-        setIsAddressModalOpen(false);
-        router.push("/address");
-      }}
-      className="flex items-center gap-2 px-4 py-2 border border-black text-black rounded-md hover:bg-black hover:text-white transition"
-    >
-      <Plus size={16} />
-      Add New Address
-    </button>
-  </div>
-</div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          setIsAddressModalOpen(false);
+                          router.push("/address");
+                        }}
+                        className="flex items-center gap-2 px-4 py-2 border border-black text-black rounded-md hover:bg-black hover:text-white transition"
+                      >
+                        <Plus size={16} />
+                        Add New Address
+                      </button>
+                    </div>
+                  </div>
 
 
-                 
+
 
                   <div className="space-y-4">
                     {addressesState.map((address) => (
