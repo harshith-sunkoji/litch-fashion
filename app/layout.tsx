@@ -17,6 +17,14 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://litchfashions.com/",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/32.png", type: "image/png" },
+      { url: "/512.png", type: "image/png" },
+    ],
+    apple: [{ url: "/180.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     siteName: "Litch Fashions",
     title: "Contemporary Clothing for Modern Living | Litch Fashions",
