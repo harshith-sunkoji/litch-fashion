@@ -154,12 +154,7 @@ export default function AuthCard(): JSX.Element {
         })
 
         // Create username mapping if available
-        if (googleUser.displayName) {
-          await setDoc(doc(firestore, "users", googleUser.displayName.toLowerCase()), {
-            uid: googleUser.uid,
-            email: googleUser.email,
-          })
-        }
+        // (Removed secondary username mapping as requested)
       } else {
         router.push("/")
       }

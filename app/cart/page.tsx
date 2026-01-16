@@ -160,6 +160,7 @@ export default function CartPage() {
   // Checkout: create order doc with id = Date.now().toString(), then clear cart
   const handleCheckout = async () => {
 
+
     const user = auth.currentUser;
     if (!user) {
       router.push("/signin");
@@ -210,7 +211,7 @@ export default function CartPage() {
       finalAmount,
       paymentMethod,
       address: addressToUse,
-      email: user.email,
+      email: user!.email,
       status: "pending",
       createdAtMillis: Date.now(),
       createdAt: serverTimestamp(),
@@ -233,14 +234,45 @@ export default function CartPage() {
 
       await updateDoc(userRef, userUpdateData);
 
-      // update local state
-      setCartItems([]);
-      if (walletDeduction > 0) {
-        setWalletBalance(prev => prev - walletDeduction);
+      // NOTE: We do NOT clear local state (setCartItems([])) here. 
+      // We want to keep the items visible while the "Processing..." spinner runs
+      // until the router redirects us to the success page.
+
+      // Send email and wait for it to ensure it goes through
+      try {
+        console.log("Attempting to send email to:", user!.email);
+        const emailResponse = await fetch('/api/send-order-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId,
+            userEmail: user!.email,
+            orderDetails: {
+              items: cartItems,
+              subtotal,
+              shippingFee,
+              walletDeduction,
+              finalAmount,
+              address: addressToUse,
+            }
+          }),
+        });
+
+        if (!emailResponse.ok) {
+          const errorData = await emailResponse.json();
+          console.error("Email API failed with:", errorData);
+          throw new Error(errorData.error || "Email server error");
+        }
+        console.log("Email sent successfully!");
+
+      } catch (emailErr) {
+        console.error("Failed to send email. Check .env.local credentials.", emailErr);
+        // We continue to success page even if email fails, but we log it.
       }
 
       // navigate to success page (adjust path as you like)
       router.push(`/order-success/${orderId}`);
+
     } catch (err) {
       console.error("Checkout failed:", err);
       alert("Failed to place order. Please try again.");
