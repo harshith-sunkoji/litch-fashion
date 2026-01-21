@@ -7,7 +7,6 @@ export async function POST(request: NextRequest) {
         const key_secret = process.env.RAZORPAY_KEY_SECRET || process.env.NEXT_PUBLIC_RAZORPAY_KEY_SECRET;
 
         if (!key_id || !key_secret) {
-            console.error("Razorpay keys are missing");
             return NextResponse.json({ error: "Configuration error" }, { status: 500 });
         }
 

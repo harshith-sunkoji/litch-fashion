@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { doc, getDoc, updateDoc, setDoc, serverTimestamp, deleteField } from "firebase/firestore";
+import { doc, getDoc, updateDoc, setDoc, serverTimestamp, deleteField, collection } from "firebase/firestore";
 import { firestore, auth } from "@/lib/firebaseConfig";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/header";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
+import { randomUUID } from "crypto";
 
 const loadScript = (src: string) => {
   return new Promise((resolve) => {
@@ -173,6 +174,8 @@ export default function CartPage() {
 
   // Checkout logic
   const handleCheckout = async () => {
+    toast.success('Currently we are not accepting orders')
+    return;
     const user = auth.currentUser;
     if (!user) {
       router.push("/signin");
@@ -197,7 +200,8 @@ export default function CartPage() {
 
     setCheckoutLoading(true);
 
-    const orderId = Date.now().toString();
+   const orderId = crypto.randomUUID();
+
     const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
     const shippingFee = paymentMethod === "cod" ? 50 : 0;
     const totalBeforeWallet = subtotal + shippingFee;
@@ -208,12 +212,24 @@ export default function CartPage() {
     }
 
     const finalAmount = totalBeforeWallet - walletDeduction;
-
-    // Helper to Create Order in Backend after successful payment (or if COD/Wallet full)
     const createOrderInBackend = async (paymentDetails: any = {}) => {
+      const paymentHistoryRef = doc(collection(firestore, "paymenthistory"));
+
+      const paymentHistoryData = {
+        id: paymentHistoryRef.id,
+        userId: user!.uid,
+        orderId: orderId,
+        amount: finalAmount,
+        method: paymentMethod,
+        status: paymentMethod === 'online' ? 'success' : 'pending',
+        details: paymentDetails,
+        createdAt: serverTimestamp(),
+      };
+
       const orderData = {
         id: orderId,
         userId: user!.uid,
+        paymentid: paymentHistoryRef.id,
         items: cartItems,
         subtotal,
         shippingFee,
@@ -222,13 +238,16 @@ export default function CartPage() {
         paymentMethod,
         address: addressToUse,
         email: user!.email,
-        status: "pending",
+        status: "placed",
         createdAtMillis: Date.now(),
         createdAt: serverTimestamp(),
-        paymentDetails, 
+        paymentDetails,
       };
 
       try {
+        // Create payment history record first (or in parallel)
+        await setDoc(paymentHistoryRef, paymentHistoryData);
+
         const orderRef = doc(firestore, "orders", orderId);
         await setDoc(orderRef, orderData);
 
@@ -236,6 +255,7 @@ export default function CartPage() {
         const userUpdateData: any = {
           items: [],
           cartUpdatedAt: deleteField(),
+          "refresh10": true
         };
 
         if (walletDeduction > 0) {
@@ -276,23 +296,21 @@ export default function CartPage() {
     };
 
     if (finalAmount <= 0) {
-       await createOrderInBackend();
-       return;
+      await createOrderInBackend();
+      return;
     }
 
     if (paymentMethod === "online") {
       const res = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
 
       if (!res) {
-        toast.error("Razorpay SDK failed to load. Are you online?");
+        toast.error("Something went wrong with payment initialization");
         setCheckoutLoading(false);
         return;
       }
-      console.log("Razorpay keys:", process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
       if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
-         toast.error("Razorpay Key ID is missing in environment variables");
-         setCheckoutLoading(false);
-         return;
+        setCheckoutLoading(false);
+        return;
       }
 
       try {
@@ -301,19 +319,17 @@ export default function CartPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            amount: Math.round(1), // Razorpay expects amount in currency unit (but backend multiplies by 100? Let's check backend.)
-            // My backend code: amount * 100. So I should send amount in Rupees (e.g. 500).
-            // Math.round(finalAmount) is safe.
+            amount: Math.round(finalAmount), 
             currency: "INR",
           }),
         });
 
-        if (!orderRes.ok) throw new Error("Failed to create Razorpay order");
+        if (!orderRes.ok) throw new Error("Something went wrong with payment initialization");
         const orderJson = await orderRes.json();
 
         // 2. Open Razorpay Options
         const options = {
-          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, 
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
           amount: orderJson.amount,
           currency: orderJson.currency,
           name: "Litch Fashions",
@@ -336,9 +352,9 @@ export default function CartPage() {
             if (verifyJson.status === "success") {
               // 4. Create Order in Firestore
               await createOrderInBackend({
-                 razorpay_order_id: response.razorpay_order_id,
-                 razorpay_payment_id: response.razorpay_payment_id,
-                 razorpay_signature: response.razorpay_signature
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
               });
             } else {
               toast.error("Payment verification failed");
@@ -359,12 +375,11 @@ export default function CartPage() {
         paymentObject.open();
 
         paymentObject.on("payment.failed", function (response: any) {
-           toast.error(response.error.description);
-           setCheckoutLoading(false);
+          toast.error(response.error.description);
+          setCheckoutLoading(false);
         });
 
       } catch (err) {
-        console.error("Razorpay Error:", err);
         toast.error("Something went wrong with payment initialization.");
         setCheckoutLoading(false);
       }

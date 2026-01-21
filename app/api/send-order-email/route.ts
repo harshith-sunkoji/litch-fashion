@@ -79,7 +79,7 @@ export async function POST(request: Request) {
             <p style="color: #666; font-size: 15px; line-height: 1.5;">Hi there, we've received your order and are getting it ready to be shipped. We will notify you when it's on its way.</p>
 
             <div style="margin: 30px 0; background-color: #fafafa; padding: 15px; border-radius: 4px; border: 1px solid #eee;">
-              <p style="margin: 0; font-size: 14px; color: #555;"><strong>Order ID:</strong> #${orderId}</p>
+              <p style="margin: 0; font-size: 14px; color: #555;"><strong>Order ID:</strong> #${orderId.slice(-10)}</p>
               <p style="margin: 5px 0 0; font-size: 14px; color: #555;"><strong>Ordered on:</strong> ${new Date().toLocaleDateString('en-IN')}</p>
             </div>
 
