@@ -173,222 +173,230 @@ export default function CartPage() {
 
 
   // Checkout logic
-  const handleCheckout = async () => {
-    toast.success('Currently we are not accepting orders')
+ const handleCheckout = async () => {
+  const user = auth.currentUser;
+  if (!user) {
+    router.push("/signin");
     return;
-    const user = auth.currentUser;
-    if (!user) {
-      router.push("/signin");
-      return;
-    }
+  }
 
-    if (!cartItems || cartItems.length === 0) {
-      alert("Your cart is empty.");
-      return;
-    }
+  if (!cartItems || cartItems.length === 0) {
+    alert("Your cart is empty.");
+    return;
+  }
 
-    const addressToUse = defaultAddr ?? addressesState[0];
-    if (!addressToUse) {
-      setIsAddressModalOpen(true);
-      return;
-    }
+  const addressToUse = defaultAddr ?? addressesState[0];
+  if (!addressToUse) {
+    setIsAddressModalOpen(true);
+    return;
+  }
 
-    if (!paymentMethod) {
-      toast.error("Please select a payment method");
-      return;
-    }
+  if (!paymentMethod) {
+    toast.error("Please select a payment method");
+    return;
+  }
 
-    setCheckoutLoading(true);
+  setCheckoutLoading(true);
 
-   const orderId = crypto.randomUUID();
+  const parentOrderId = crypto.randomUUID();
 
-    const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
-    const shippingFee = paymentMethod === "cod" ? 50 : 0;
-    const totalBeforeWallet = subtotal + shippingFee;
-    let walletDeduction = 0;
+  const subtotal = cartItems.reduce(
+    (acc, item) =>
+      acc + Number(item.price || 0) * Number(item.quantity || 0),
+    0
+  );
 
-    if (useWallet && walletBalance > 0) {
-      walletDeduction = Math.min(walletBalance, totalBeforeWallet);
-    }
+  const shippingFee = paymentMethod === "cod" ? 50 : 0;
+  const totalBeforeWallet = subtotal + shippingFee;
 
-    const finalAmount = totalBeforeWallet - walletDeduction;
-    const createOrderInBackend = async (paymentDetails: any = {}) => {
-      const paymentHistoryRef = doc(collection(firestore, "paymenthistory"));
+  let walletDeduction = 0;
+  if (useWallet && walletBalance > 0) {
+    walletDeduction = Math.min(walletBalance, totalBeforeWallet);
+  }
 
-      const paymentHistoryData = {
-        id: paymentHistoryRef.id,
-        userId: user!.uid,
-        orderId: orderId,
-        amount: finalAmount,
-        method: paymentMethod,
-        status: paymentMethod === 'online' ? 'success' : 'pending',
-        details: paymentDetails,
-        createdAt: serverTimestamp(),
-      };
+  const finalAmount = totalBeforeWallet - walletDeduction;
 
-      const orderData = {
-        id: orderId,
-        userId: user!.uid,
-        paymentid: paymentHistoryRef.id,
-        items: cartItems,
-        subtotal,
-        shippingFee,
-        walletDeduction,
-        finalAmount,
-        paymentMethod,
-        address: addressToUse,
-        email: user!.email,
-        status: "placed",
-        createdAtMillis: Date.now(),
-        createdAt: serverTimestamp(),
-        paymentDetails,
-      };
+  const createOrderInBackend = async (paymentDetails: any = {}) => {
+    const paymentHistoryRef = doc(collection(firestore, "paymenthistory"));
 
-      try {
-        // Create payment history record first (or in parallel)
-        await setDoc(paymentHistoryRef, paymentHistoryData);
-
-        const orderRef = doc(firestore, "orders", orderId);
-        await setDoc(orderRef, orderData);
-
-        const userRef = doc(firestore, "users", user!.uid);
-        const userUpdateData: any = {
-          items: [],
-          cartUpdatedAt: deleteField(),
-          "refresh10": true
-        };
-
-        if (walletDeduction > 0) {
-          userUpdateData.walletAmount = walletBalance - walletDeduction;
-        }
-
-        await updateDoc(userRef, userUpdateData);
-
-        try {
-          console.log("Attempting to send email to:", user!.email);
-          await fetch("/api/send-order-email", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId,
-              userEmail: user!.email,
-              orderDetails: {
-                items: cartItems,
-                subtotal,
-                shippingFee,
-                walletDeduction,
-                finalAmount,
-                address: addressToUse,
-              },
-            }),
-          });
-        } catch (emailErr) {
-          console.error("Failed to send email.", emailErr);
-        }
-
-        router.push(`/order-success/${orderId}`);
-      } catch (err) {
-        console.error("Checkout failed:", err);
-        alert("Failed to place order. Please try again.");
-      } finally {
-        setCheckoutLoading(false);
-      }
+    const paymentHistoryData = {
+      id: paymentHistoryRef.id,
+      userId: user.uid,
+      parentOrderId,
+      amount: finalAmount,
+      method: paymentMethod,
+      status: paymentMethod === "online" ? "success" : "pending",
+      details: paymentDetails,
+      createdAt: serverTimestamp(),
     };
 
-    if (finalAmount <= 0) {
-      await createOrderInBackend();
-      return;
-    }
+    try {
+      // 1️⃣ Payment history
+      await setDoc(paymentHistoryRef, paymentHistoryData);
 
-    if (paymentMethod === "online") {
-      const res = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
+      // 2️⃣ Create ONE ORDER PER ITEM
+      const orderPromises = cartItems.map(async (item) => {
+        const orderId = crypto.randomUUID();
+        const orderRef = doc(firestore, "orders", orderId);
 
-      if (!res) {
-        toast.error("Something went wrong with payment initialization");
-        setCheckoutLoading(false);
-        return;
+        const orderData = {
+          id: orderId,
+          parentOrderId,
+          userId: user.uid,
+          paymentid: paymentHistoryRef.id,
+
+          items:[item],
+          price: Number(item.price || 0),
+          quantity: Number(item.quantity || 0),
+          itemTotal:
+            Number(item.price || 0) * Number(item.quantity || 0),
+
+          subtotal: Number(item.price || 0) * Number(item.quantity || 0),
+          shippingFee,
+          walletDeduction,
+          finalAmount,
+
+          paymentMethod,
+          address: addressToUse,
+          email: user.email,
+
+          status: "placed",
+          createdAt: serverTimestamp(),
+          paymentDetails,
+        };
+
+        return setDoc(orderRef, orderData);
+      });
+
+      await Promise.all(orderPromises);
+
+      // 3️⃣ Clear cart + update wallet
+      const userRef = doc(firestore, "users", user.uid);
+      const userUpdateData: any = {
+        items: [],
+        cartUpdatedAt: deleteField(),
+        refresh10: true,
+      };
+
+      if (walletDeduction > 0) {
+        userUpdateData.walletAmount = walletBalance - walletDeduction;
       }
-      if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
-        setCheckoutLoading(false);
-        return;
-      }
 
+      await updateDoc(userRef, userUpdateData);
+
+      // 4️⃣ Email
       try {
-        // 1. Create Order on Server
-        const orderRes = await fetch("/api/razorpay/order", {
+        await fetch("/api/send-order-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            amount: Math.round(finalAmount), 
-            currency: "INR",
+            orderId:parentOrderId,
+            userEmail: user.email,
+            orderDetails: {
+              items: cartItems,
+              subtotal,
+              shippingFee,
+              walletDeduction,
+              finalAmount,
+              address: addressToUse,
+            },
           }),
         });
-
-        if (!orderRes.ok) throw new Error("Something went wrong with payment initialization");
-        const orderJson = await orderRes.json();
-
-        // 2. Open Razorpay Options
-        const options = {
-          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-          amount: orderJson.amount,
-          currency: orderJson.currency,
-          name: "Litch Fashions",
-          description: "Order #" + orderId,
-          order_id: orderJson.id,
-          handler: async function (response: any) {
-            // 3. Verify Payment
-            const verifyRes = await fetch("/api/razorpay/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
-            });
-
-            const verifyJson = await verifyRes.json();
-
-            if (verifyJson.status === "success") {
-              // 4. Create Order in Firestore
-              await createOrderInBackend({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
-              });
-            } else {
-              toast.error("Payment verification failed");
-              setCheckoutLoading(false);
-            }
-          },
-          prefill: {
-            name: addressToUse.name,
-            email: user!.email,
-            contact: addressToUse.mobile,
-          },
-          theme: {
-            color: "#000000",
-          },
-        };
-
-        const paymentObject = new (window as any).Razorpay(options);
-        paymentObject.open();
-
-        paymentObject.on("payment.failed", function (response: any) {
-          toast.error(response.error.description);
-          setCheckoutLoading(false);
-        });
-
-      } catch (err) {
-        toast.error("Something went wrong with payment initialization.");
-        setCheckoutLoading(false);
+      } catch (e) {
+        console.error("Email failed", e);
       }
 
-    } else {
-      // COD
-      await createOrderInBackend();
+      router.push(`/order-success/${parentOrderId}`);
+    } catch (err) {
+      console.error("Checkout failed:", err);
+      alert("Failed to place order. Please try again.");
+    } finally {
+      setCheckoutLoading(false);
     }
   };
+
+  // 💳 WALLET / FREE
+  if (finalAmount <= 0) {
+    await createOrderInBackend();
+    return;
+  }
+
+  // 💳 ONLINE PAYMENT
+  if (paymentMethod === "online") {
+    const res = await loadScript(
+      "https://checkout.razorpay.com/v1/checkout.js"
+    );
+
+    if (!res) {
+      toast.error("Payment initialization failed");
+      setCheckoutLoading(false);
+      return;
+    }
+
+    try {
+      const orderRes = await fetch("/api/razorpay/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: Math.round(1),
+          currency: "INR",
+        }),
+      });
+
+      if (!orderRes.ok) throw new Error();
+      const orderJson = await orderRes.json();
+
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: orderJson.amount,
+        currency: orderJson.currency,
+        name: "Litch Fashions",
+        description: "Order Payment",
+        order_id: orderJson.id,
+
+        handler: async (response: any) => {
+          const verifyRes = await fetch("/api/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(response),
+          });
+
+          const verifyJson = await verifyRes.json();
+
+          if (verifyJson.status === "success") {
+            await createOrderInBackend(response);
+          } else {
+            toast.error("Payment verification failed");
+            setCheckoutLoading(false);
+          }
+        },
+
+        prefill: {
+          name: addressToUse.name,
+          email: user.email,
+          contact: addressToUse.mobile,
+        },
+
+        theme: { color: "#000000" },
+      };
+
+      const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.open();
+
+      paymentObject.on("payment.failed", () => {
+        toast.error("Payment failed");
+        setCheckoutLoading(false);
+      });
+    } catch {
+      toast.error("Payment initialization failed");
+      setCheckoutLoading(false);
+    }
+  } else {
+    // 🚚 COD
+    await createOrderInBackend();
+  }
+};
+
 
   const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
 
