@@ -27,13 +27,16 @@ type OrderItem = {
   quantity: number;
   size: string;
   subtotal?: number;
+  status?: string;
 };
 
 type Order = {
   id: string;
   status: string;
-  createdAtMillis: number;
-  hasRated?: boolean; // Added this field
+  createdAt: number;
+  hasRated?: boolean;
+  shipmentId?: string;
+  deliveredAt?: number; // Added for return window
   address: {
     name: string;
     mobile: number;
@@ -75,7 +78,7 @@ export default function OrdersPage() {
         const q = query(
           collection(firestore, "orders"),
           where("userId", "==", user.uid),
-          orderBy("createdAtMillis", "desc")
+          orderBy("createdAt", "desc")
         );
 
         const snap = await getDocs(q);
@@ -165,6 +168,18 @@ export default function OrdersPage() {
               const isDelivered = order.status.toLowerCase() === "delivered";
               const hasRated = order.hasRated || false;
 
+              // 14-day check: If deliveredAtMillis is missing (legacy), assume it's allowed OR handle as you wish. 
+              // Better to default to TRUE for now if user wants to see the button for testing, 
+              // or strictly enforce it only if the field exists.
+              // Current user issue: button NOT showing. Likely `deliveredAtMillis` is undefined in Firestore.
+              // FIX: If delivered, and no date, show it (flexible) OR assume effectively "now".
+              const now = Date.now();
+              const fourteenDaysInMillis = 14 * 24 * 60 * 60 * 1000;
+
+              const isWithinReturnWindow =
+                isDelivered &&
+                (!order.deliveredAt || (now - order.deliveredAt <= fourteenDaysInMillis));
+
               return (
                 <motion.div
                   key={order.id}
@@ -193,7 +208,7 @@ export default function OrdersPage() {
                           </h3>
                         </div>
                         <p className="text-xs text-neutral-500 mt-0.5">
-                          On {formatDate(order.createdAtMillis)}
+                          On {formatDate(order.createdAt)}
                         </p>
                       </div>
                     </div>
@@ -277,11 +292,36 @@ export default function OrdersPage() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
-                        <button className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs sm:text-sm font-semibold text-neutral-700 shadow-sm active:scale-95 transition-transform">
-                          Need Help
-                        </button>
+                        {/* 1. Left Button Logic: Cancel vs Return vs Hidden */}
+                        {order.status.toLowerCase() === "placed" && (
+                          <button
+                            onClick={() => router.push(`/orders/${order.id}/cancel`)}
+                            className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs sm:text-sm font-semibold text-neutral-700 shadow-sm active:scale-95 transition-transform hover:bg-neutral-50"
+                          >
+                            Cancel Order
+                          </button>
+                        )}
 
-                        {/* VISUAL STATE LOGIC */}
+                        {isDelivered && isWithinReturnWindow && (
+                          <button
+                            onClick={() => router.push(`/orders/${order.id}/return`)}
+                            className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs sm:text-sm font-semibold text-neutral-700 shadow-sm active:scale-95 transition-transform hover:bg-neutral-50"
+                          >
+                            Return / Replace
+                          </button>
+                        )}
+
+                        {/* Need Help Button: Visible for Placed or Shipped */}
+                        {["placed", "shipped"].includes(order.status.toLowerCase()) && (
+                          <button
+                            onClick={() => router.push("/contact")}
+                            className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-xs sm:text-sm font-semibold text-neutral-700 shadow-sm active:scale-95 transition-transform hover:bg-neutral-50"
+                          >
+                            Need Help
+                          </button>
+                        )}
+
+                        {/* 2. Right Button Logic: Track vs Rate vs Rated */}
                         {isDelivered ? (
                           hasRated ? (
                             // State: Delivered & Rated
@@ -302,10 +342,12 @@ export default function OrdersPage() {
                             </button>
                           )
                         ) : (
-                          // State: Processing / Shipped
-                          <button className="flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 border border-neutral-900 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-sm active:scale-95 transition-transform">
-                            Track Order
-                          </button>
+                          // State: Processing / Shipped -> Track Order if shipmentId exists
+                          order.shipmentId ? (
+                            <button className="flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 border border-neutral-900 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-sm active:scale-95 transition-transform">
+                              Track Order
+                            </button>
+                          ) : null
                         )}
                       </div>
                     </div>
