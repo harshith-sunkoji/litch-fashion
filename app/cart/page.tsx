@@ -367,6 +367,7 @@ export default function CartPage() {
             currency: "INR",
           }),
         });
+        //
 
         if (!orderRes.ok) throw new Error();
         const orderJson = await orderRes.json();
