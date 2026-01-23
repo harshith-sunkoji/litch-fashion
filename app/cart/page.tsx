@@ -340,7 +340,7 @@ export default function CartPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: Math.round(1),
+          amount: Math.round(finalAmount),
           currency: "INR",
         }),
       });
@@ -665,7 +665,8 @@ export default function CartPage() {
                         whileHover={!checkoutLoading && paymentMethod ? { scale: 1.02 } : {}}
                         whileTap={!checkoutLoading && paymentMethod ? { scale: 0.98 } : {}}
                         disabled={checkoutLoading || !paymentMethod}
-                        onClick={handleCheckout}
+                       // onClick={handleCheckout}
+                       onClick={() => toast.success("currently we are not accepting orders")}
                         className="w-2/3 sm:w-full bg-black text-white py-2.5 sm:py-4 text-sm sm:text-base rounded-none font-light tracking-wide hover:bg-gray-900 transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {checkoutLoading ? "Placing order…" : `Pay ₹${Math.max(0, finalTotal).toFixed(2)}`}
