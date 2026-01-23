@@ -311,7 +311,7 @@ export default function CartPage() {
       router.push(`/order-success/${parentOrderId}`);
     } catch (err) {
       console.error("Checkout failed:", err);
-      alert("Failed to place order. Please try again.");
+      alert("Failed to place order. Please try again err:"+err);
     } finally {
       setCheckoutLoading(false);
     }
