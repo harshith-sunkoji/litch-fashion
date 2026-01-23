@@ -35,7 +35,7 @@ type Order = {
   status: string;
   createdAt: number;
   hasRated?: boolean;
-  shipmentId?: string;
+  trackingId?: string;
   deliveredAt?: number; // Added for return window
   address: {
     name: string;
@@ -342,8 +342,8 @@ export default function OrdersPage() {
                             </button>
                           )
                         ) : (
-                          // State: Processing / Shipped -> Track Order if shipmentId exists
-                          order.shipmentId ? (
+                          // State: Processing / Shipped -> Track Order if trackingId exists
+                          order.trackingId ? (
                             <button className="flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 border border-neutral-900 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-sm active:scale-95 transition-transform">
                               Track Order
                             </button>
