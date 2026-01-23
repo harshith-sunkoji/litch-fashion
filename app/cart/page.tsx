@@ -54,6 +54,11 @@ export default function CartPage() {
   const [useWallet, setUseWallet] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "online" | null>(null);
 
+  // Coupon State
+  const [coupons, setCoupons] = useState<Record<string, number>>({});
+  const [selectedCoupon, setSelectedCoupon] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; value: number } | null>(null);
+
   const defaultAddr = addressesState.find((a) => a.isDefault) ?? null;
 
   // ✅ Single read on mount: wait for auth state then fetch user doc once
@@ -73,11 +78,13 @@ export default function CartPage() {
           setCartItems(data.items || []);
           setAddressesState(data.addresses || []);
           setWalletBalance(data.walletAmount || 0);
+          setCoupons(data.coupons || {}); // Fetch coupons
         } else {
           // New user — empty cart / addresses
           setCartItems([]);
           setAddressesState([]);
           setWalletBalance(0);
+          setCoupons({});
         }
       } catch (err) {
         console.error("Error loading cart:", err);
@@ -173,231 +180,247 @@ export default function CartPage() {
 
 
   // Checkout logic
- const handleCheckout = async () => {
-  
-  const user = auth.currentUser;
-  if (!user) {
-    router.push("/signin");
-    return;
-  }
+  const handleCheckout = async () => {
 
-  if (!cartItems || cartItems.length === 0) {
-    alert("Your cart is empty.");
-    return;
-  }
-
-  const addressToUse = defaultAddr ?? addressesState[0];
-  if (!addressToUse) {
-    setIsAddressModalOpen(true);
-    return;
-  }
-
-  if (!paymentMethod) {
-    toast.error("Please select a payment method");
-    return;
-  }
-
-  setCheckoutLoading(true);
-
-  const parentOrderId = crypto.randomUUID();
-
-  const subtotal = cartItems.reduce(
-    (acc, item) =>
-      acc + Number(item.price || 0) * Number(item.quantity || 0),
-    0
-  );
-
-  const shippingFee = paymentMethod === "cod" ? 50 : 0;
-  const totalBeforeWallet = subtotal + shippingFee;
-
-  let walletDeduction = 0;
-  if (useWallet && walletBalance > 0) {
-    walletDeduction = Math.min(walletBalance, totalBeforeWallet);
-  }
-
-  const finalAmount = totalBeforeWallet - walletDeduction;
-
-  const createOrderInBackend = async (paymentDetails: any = {}) => {
-    const paymentHistoryRef = doc(collection(firestore, "paymenthistory"));
-
-    const paymentHistoryData = {
-      id: paymentHistoryRef.id,
-      userId: user.uid,
-      parentOrderId,
-      amount: finalAmount,
-      method: paymentMethod,
-      status: paymentMethod === "online" ? "success" : "pending",
-      details: paymentDetails,
-      createdAt: serverTimestamp(),
-    };
-
-    try {
-      // 1️⃣ Payment history
-      await setDoc(paymentHistoryRef, paymentHistoryData);
-
-      // 2️⃣ Create ONE ORDER PER ITEM
-      const orderPromises = cartItems.map(async (item) => {
-        const orderId = crypto.randomUUID();
-        const orderRef = doc(firestore, "orders", orderId);
-
-        const orderData = {
-          id: orderId,
-          parentOrderId,
-          userId: user.uid,
-          paymentid: paymentHistoryRef.id,
-
-          items:[item],
-          price: Number(item.price || 0),
-          quantity: Number(item.quantity || 0),
-          itemTotal:
-            Number(item.price || 0) * Number(item.quantity || 0),
-
-          subtotal: Number(item.price || 0) * Number(item.quantity || 0),
-          shippingFee,
-          walletDeduction,
-          finalAmount,
-
-          paymentMethod,
-          address: addressToUse,
-          phoneNumber: addressToUse.mobile,
-          email: user.email,
-
-          status: "placed",
-          createdAt: serverTimestamp(),
-          paymentDetails,
-        };
-
-        return setDoc(orderRef, orderData);
-      });
-
-      await Promise.all(orderPromises);
-
-      // 3️⃣ Clear cart + update wallet
-      const userRef = doc(firestore, "users", user.uid);
-      const userUpdateData: any = {
-        items: [],
-        cartUpdatedAt: deleteField(),
-        refresh10: true,
-      };
-
-      if (walletDeduction > 0) {
-        userUpdateData.walletAmount = walletBalance - walletDeduction;
-      }
-
-      await updateDoc(userRef, userUpdateData);
-
-      // 4️⃣ Email
-      try {
-        await fetch("/api/send-order-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId:parentOrderId,
-            userEmail: user.email,
-            orderDetails: {
-              items: cartItems,
-              subtotal,
-              shippingFee,
-              walletDeduction,
-              finalAmount,
-              address: addressToUse,
-            },
-          }),
-        });
-      } catch (e) {
-        console.error("Email failed", e);
-      }
-
-      router.push(`/order-success/${parentOrderId}`);
-    } catch (err) {
-      console.error("Checkout failed:", err);
-      alert("Failed to place order. Please try again err:"+err);
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
-
-  // 💳 WALLET / FREE
-  if (finalAmount <= 0) {
-    await createOrderInBackend();
-    return;
-  }
-
-  // 💳 ONLINE PAYMENT
-  if (paymentMethod === "online") {
-    const res = await loadScript(
-      "https://checkout.razorpay.com/v1/checkout.js"
-    );
-
-    if (!res) {
-      toast.error("Payment initialization failed");
-      setCheckoutLoading(false);
+    const user = auth.currentUser;
+    if (!user) {
+      router.push("/signin");
       return;
     }
 
-    try {
-      const orderRes = await fetch("/api/razorpay/order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: Math.round(finalAmount),
-          currency: "INR",
-        }),
-      });
+    if (!cartItems || cartItems.length === 0) {
+      alert("Your cart is empty.");
+      return;
+    }
 
-      if (!orderRes.ok) throw new Error();
-      const orderJson = await orderRes.json();
+    const addressToUse = defaultAddr ?? addressesState[0];
+    if (!addressToUse) {
+      setIsAddressModalOpen(true);
+      return;
+    }
 
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: orderJson.amount,
-        currency: orderJson.currency,
-        name: "Litch Fashions",
-        description: "Order Payment",
-        order_id: orderJson.id,
+    if (!paymentMethod) {
+      toast.error("Please select a payment method");
+      return;
+    }
 
-        handler: async (response: any) => {
-          const verifyRes = await fetch("/api/razorpay/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(response),
-          });
+    setCheckoutLoading(true);
 
-          const verifyJson = await verifyRes.json();
+    const parentOrderId = crypto.randomUUID();
 
-          if (verifyJson.status === "success") {
-            await createOrderInBackend(response);
-          } else {
-            toast.error("Payment verification failed");
-            setCheckoutLoading(false);
-          }
-        },
+    const subtotal = cartItems.reduce(
+      (acc, item) =>
+        acc + Number(item.price || 0) * Number(item.quantity || 0),
+      0
+    );
 
-        prefill: {
-          name: addressToUse.name,
-          email: user.email,
-          contact: addressToUse.mobile,
-        },
+    const shippingFee = paymentMethod === "cod" ? 50 : 0;
 
-        theme: { color: "#000000" },
+    // Calculate Coupon Deduction
+    let couponDeduction = 0;
+    if (appliedCoupon) {
+      couponDeduction = appliedCoupon.value;
+    }
+
+    const totalAfterCoupon = subtotal + shippingFee - couponDeduction;
+    const totalBeforeWallet = Math.max(0, totalAfterCoupon); // Ensure strictly non-negative
+
+    let walletDeduction = 0;
+    if (useWallet && walletBalance > 0) {
+      walletDeduction = Math.min(walletBalance, totalBeforeWallet);
+    }
+
+    const finalAmount = totalBeforeWallet - walletDeduction;
+
+    const createOrderInBackend = async (paymentDetails: any = {}) => {
+      const paymentHistoryRef = doc(collection(firestore, "paymenthistory"));
+
+      const paymentHistoryData = {
+        id: paymentHistoryRef.id,
+        userId: user.uid,
+        parentOrderId,
+        amount: finalAmount,
+        method: paymentMethod,
+        status: paymentMethod === "online" ? "success" : "pending",
+        details: paymentDetails,
+        createdAt: serverTimestamp(),
       };
 
-      const paymentObject = new (window as any).Razorpay(options);
-      paymentObject.open();
+      try {
+        // 1️⃣ Payment history
+        await setDoc(paymentHistoryRef, paymentHistoryData);
 
-      paymentObject.on("payment.failed", () => {
-        toast.error("Payment failed");
+        // 2️⃣ Create ONE ORDER PER ITEM
+        const orderPromises = cartItems.map(async (item) => {
+          const orderId = crypto.randomUUID();
+          const orderRef = doc(firestore, "orders", orderId);
+
+          const orderData = {
+            id: orderId,
+            parentOrderId,
+            userId: user.uid,
+            paymentid: paymentHistoryRef.id,
+
+            items: [item],
+            price: Number(item.price || 0),
+            quantity: Number(item.quantity || 0),
+            itemTotal:
+              Number(item.price || 0) * Number(item.quantity || 0),
+
+            subtotal: Number(item.price || 0) * Number(item.quantity || 0),
+            shippingFee,
+            walletDeduction,
+            finalAmount,
+            appliedCoupon: appliedCoupon ? appliedCoupon.code : null, // Save applied coupon name
+
+            paymentMethod,
+            address: addressToUse,
+            phoneNumber: addressToUse.mobile,
+            email: user.email,
+
+            status: "placed",
+            createdAt: serverTimestamp(),
+            paymentDetails,
+          };
+
+          return setDoc(orderRef, orderData);
+        });
+
+        await Promise.all(orderPromises);
+
+        // 3️⃣ Clear cart + update wallet
+        // 3️⃣ Clear cart + update wallet + remove used coupon
+        const userRef = doc(firestore, "users", user.uid);
+        const userUpdateData: any = {
+          items: [],
+          cartUpdatedAt: deleteField(),
+        };
+
+        if (walletDeduction > 0) {
+          userUpdateData.walletAmount = walletBalance - walletDeduction;
+        }
+
+        if (appliedCoupon) {
+          // Remove the used coupon from the map
+          userUpdateData[`coupons.${appliedCoupon.code}`] = deleteField();
+
+        }
+        userUpdateData["coupons.refresh10"] = 10;
+
+        await updateDoc(userRef, userUpdateData);
+
+        // 4️⃣ Email
+        try {
+          await fetch("/api/send-order-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: parentOrderId,
+              userEmail: user.email,
+              orderDetails: {
+                items: cartItems,
+                subtotal,
+                shippingFee,
+                walletDeduction,
+                finalAmount,
+                address: addressToUse,
+              },
+            }),
+          });
+        } catch (e) {
+          console.error("Email failed", e);
+        }
+
+        router.push(`/order-success/${parentOrderId}`);
+      } catch (err) {
+        console.error("Checkout failed:", err);
+        alert("Failed to place order. Please try again err:" + err);
+      } finally {
         setCheckoutLoading(false);
-      });
-    } catch {
-      toast.error("Payment initialization failed");
-      setCheckoutLoading(false);
+      }
+    };
+
+    // 💳 WALLET / FREE
+    if (finalAmount <= 0) {
+      await createOrderInBackend();
+      return;
     }
-  } else {
-    // 🚚 COD
-    await createOrderInBackend();
-  }
-};
+
+    // 💳 ONLINE PAYMENT
+    if (paymentMethod === "online") {
+      const res = await loadScript(
+        "https://checkout.razorpay.com/v1/checkout.js"
+      );
+
+      if (!res) {
+        toast.error("Payment initialization failed");
+        setCheckoutLoading(false);
+        return;
+      }
+
+      try {
+        const orderRes = await fetch("/api/razorpay/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: Math.round(finalAmount),
+            currency: "INR",
+          }),
+        });
+
+        if (!orderRes.ok) throw new Error();
+        const orderJson = await orderRes.json();
+
+        const options = {
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          amount: orderJson.amount,
+          currency: orderJson.currency,
+          name: "Litch Fashions",
+          description: "Order Payment",
+          order_id: orderJson.id,
+
+          handler: async (response: any) => {
+            const verifyRes = await fetch("/api/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(response),
+            });
+
+            const verifyJson = await verifyRes.json();
+
+            if (verifyJson.status === "success") {
+              await createOrderInBackend(response);
+            } else {
+              toast.error("Payment verification failed");
+              setCheckoutLoading(false);
+            }
+          },
+
+          prefill: {
+            name: addressToUse.name,
+            email: user.email,
+            contact: addressToUse.mobile,
+          },
+
+          theme: { color: "#000000" },
+        };
+
+        const paymentObject = new (window as any).Razorpay(options);
+        paymentObject.open();
+
+        paymentObject.on("payment.failed", () => {
+          toast.error("Payment failed");
+          setCheckoutLoading(false);
+        });
+      } catch {
+        toast.error("Payment initialization failed");
+        setCheckoutLoading(false);
+      }
+    } else {
+      // 🚚 COD
+      await createOrderInBackend();
+    }
+  };
 
 
   const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price || 0) * Number(item.quantity || 0)), 0);
@@ -405,13 +428,35 @@ export default function CartPage() {
   // Render Logic Helpers
   const shippingFee = paymentMethod === "cod" ? 50 : 0;
 
+  let couponDeduction = 0;
+  if (appliedCoupon) {
+    couponDeduction = appliedCoupon.value;
+  }
+
+  const totalAfterCoupon = subtotal + shippingFee - couponDeduction;
+
   let walletDeduction = 0;
   if (useWallet && walletBalance > 0) {
     // Logic: Wallet can cover subtotal + shipping
-    walletDeduction = Math.min(walletBalance, subtotal + shippingFee);
+    walletDeduction = Math.min(walletBalance, Math.max(0, totalAfterCoupon));
   }
 
-  const finalTotal = (subtotal + shippingFee) - walletDeduction;
+  const finalTotal = Math.max(0, totalAfterCoupon - walletDeduction);
+
+  const handleApplyCoupon = () => {
+    if (!selectedCoupon) return;
+    const value = coupons[selectedCoupon];
+    if (value) {
+      setAppliedCoupon({ code: selectedCoupon, value });
+      toast.success(`Coupon ${selectedCoupon} applied!`);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setSelectedCoupon(null);
+    toast.success("Coupon removed");
+  }
 
   if (loading) {
     return (
@@ -571,6 +616,53 @@ export default function CartPage() {
               <aside className="lg:col-span-4">
                 <div className="sticky top-28 space-y-4">
 
+                  {/* COUPONS SECTION */}
+                  {Object.keys(coupons).length > 0 && (
+                    <div className="border border-gray-200 rounded-md p-4 bg-white shadow-sm">
+                      <h3 className="font-semibold text-gray-900 mb-3 text-sm uppercase tracking-wide">Available Coupons</h3>
+                      <div className="space-y-3">
+                        {Object.entries(coupons).map(([code, value]) => (
+                          <label key={code} className={`flex items-center justify-between p-3 border rounded-lg cursor-pointer transition-all ${selectedCoupon === code ? 'border-black bg-gray-50 ring-1 ring-black' : 'border-gray-200 hover:border-gray-300'}`}>
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="radio"
+                                name="coupon"
+                                value={code}
+                                checked={selectedCoupon === code}
+                                onChange={() => !appliedCoupon && setSelectedCoupon(code)}
+                                // Disable changing selection if a coupon is already applied (must remove first)? 
+                                // Or just let them switch. Let's allow switch if not applied, or simple re-apply.
+                                disabled={!!appliedCoupon && appliedCoupon.code !== code}
+                                className="w-4 h-4 text-black border-gray-300 focus:ring-black disabled:opacity-50"
+                              />
+                              <span className="text-sm font-medium uppercase">{code}</span>
+                            </div>
+                            <span className="text-sm font-semibold text-green-600">-₹{value}</span>
+                          </label>
+                        ))}
+                      </div>
+
+                      {selectedCoupon && !appliedCoupon && (
+                        <motion.button
+                          whileTap={{ scale: 0.95 }}
+                          onClick={handleApplyCoupon}
+                          className="mt-4 w-full bg-black text-white text-sm font-medium py-2 rounded-md hover:bg-gray-800 transition"
+                        >
+                          APPLY COUPON
+                        </motion.button>
+                      )}
+
+                      {appliedCoupon && (
+                        <div className="mt-4 flex items-center justify-between p-2 bg-green-50 text-green-700 rounded border border-green-200 text-sm">
+                          <span>Applied: <strong>{appliedCoupon.code}</strong></span>
+                          <button onClick={handleRemoveCoupon} className="text-red-500 hover:text-red-700">
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* WALLET SECTION */}
                   {walletBalance > 0 && (
                     <div className="border border-gray-200 rounded-md p-4 bg-white shadow-sm">
@@ -608,6 +700,13 @@ export default function CartPage() {
                           </span>
                         )}
                       </div>
+
+                      {appliedCoupon && (
+                        <div className="flex justify-between text-green-600">
+                          <span>Coupon Discount</span>
+                          <span>- ₹{appliedCoupon.value.toFixed(2)}</span>
+                        </div>
+                      )}
 
                       {useWallet && walletDeduction > 0 && (
                         <div className="flex justify-between text-green-600">
@@ -665,8 +764,8 @@ export default function CartPage() {
                         whileHover={!checkoutLoading && paymentMethod ? { scale: 1.02 } : {}}
                         whileTap={!checkoutLoading && paymentMethod ? { scale: 0.98 } : {}}
                         disabled={checkoutLoading || !paymentMethod}
-                       // onClick={handleCheckout}
-                       onClick={() => toast.success("currently we are not accepting orders")}
+                        onClick={handleCheckout}
+                        // onClick={() => toast.success("currently we are not accepting orders")}
                         className="w-2/3 sm:w-full bg-black text-white py-2.5 sm:py-4 text-sm sm:text-base rounded-none font-light tracking-wide hover:bg-gray-900 transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {checkoutLoading ? "Placing order…" : `Pay ₹${Math.max(0, finalTotal).toFixed(2)}`}
