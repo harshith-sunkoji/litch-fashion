@@ -259,7 +259,7 @@ export default function CartPage() {
 
           paymentMethod,
           address: addressToUse,
-          phoneNumber: addressToUse.phoneNumber,
+          phoneNumber: addressToUse.mobile,
           email: user.email,
 
           status: "placed",
