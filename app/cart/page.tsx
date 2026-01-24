@@ -777,7 +777,7 @@ export default function CartPage() {
                         onClick={() => toast.success("currently we are not accepting orders")}
                         className="w-2/3 sm:w-full bg-black text-white py-2.5 sm:py-4 text-sm sm:text-base rounded-none font-light tracking-wide hover:bg-gray-900 transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {checkoutLoading ? "Placing order…" : `Pay ₹${Math.max(0, finalTotal).toFixed(2)}`}
+                        {checkoutLoading ? "Placing order…" : `Place Order`}
                       </motion.button>
                     </div>
                   </div>
