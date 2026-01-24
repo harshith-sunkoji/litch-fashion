@@ -1,4 +1,3 @@
-// src/app/cart/page.tsx  (or wherever your CartPage livess)
 "use client";
 
 import { useEffect, useState } from "react";
@@ -219,7 +218,11 @@ export default function CartPage() {
     // Calculate Coupon Deduction
     let couponDeduction = 0;
     if (appliedCoupon) {
-      couponDeduction = appliedCoupon.value;
+      if (appliedCoupon.value <= 15) {
+        couponDeduction = (subtotal * appliedCoupon.value) / 100;
+      } else {
+        couponDeduction = appliedCoupon.value;
+      }
     }
 
     const totalAfterCoupon = subtotal + shippingFee - couponDeduction;
@@ -301,11 +304,10 @@ export default function CartPage() {
         }
 
         if (appliedCoupon) {
-          // Remove the used coupon from the map
           userUpdateData[`coupons.${appliedCoupon.code}`] = deleteField();
 
         }
-        userUpdateData["coupons.refresh10"] = 10;
+        // userUpdateData["coupons.refresh10"] = 10;
 
         await updateDoc(userRef, userUpdateData);
 
@@ -430,7 +432,11 @@ export default function CartPage() {
 
   let couponDeduction = 0;
   if (appliedCoupon) {
-    couponDeduction = appliedCoupon.value;
+    if (appliedCoupon.value <= 15) {
+      couponDeduction = (subtotal * appliedCoupon.value) / 100;
+    } else {
+      couponDeduction = appliedCoupon.value;
+    }
   }
 
   const totalAfterCoupon = subtotal + shippingFee - couponDeduction;
@@ -637,7 +643,9 @@ export default function CartPage() {
                               />
                               <span className="text-sm font-medium uppercase">{code}</span>
                             </div>
-                            <span className="text-sm font-semibold text-green-600">-₹{value}</span>
+                            <span className="text-sm font-semibold text-green-600">
+                              {value <= 15 ? `-${value}%` : `-₹${value}`}
+                            </span>
                           </label>
                         ))}
                       </div>
@@ -704,7 +712,7 @@ export default function CartPage() {
                       {appliedCoupon && (
                         <div className="flex justify-between text-green-600">
                           <span>Coupon Discount</span>
-                          <span>- ₹{appliedCoupon.value.toFixed(2)}</span>
+                          <span>- ₹{couponDeduction.toFixed(2)}</span>
                         </div>
                       )}
 
@@ -821,9 +829,6 @@ export default function CartPage() {
                       </button>
                     </div>
                   </div>
-
-
-
 
                   <div className="space-y-4">
                     {addressesState.map((address) => (

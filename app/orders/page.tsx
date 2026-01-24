@@ -8,12 +8,16 @@ import {
   where,
   orderBy,
   getDocs,
+  limit,
+  startAfter,
+  QueryDocumentSnapshot,
+  DocumentData,
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/header";
 import Image from "next/image";
-import { MapPin, ShoppingBag, Package, Check, Star } from "lucide-react"; // Added Check, Star
+import { MapPin, ShoppingBag, Package, Check, Star, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -67,37 +71,92 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Pagination State
+  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [currentUserUid, setCurrentUserUid] = useState<string | null>(null);
+
+  const fetchOrders = async (uid: string, isInitial: boolean = false) => {
+    try {
+      if (isInitial) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const ordersRef = collection(firestore, "orders");
+      let q;
+
+      if (isInitial) {
+        q = query(
+          ordersRef,
+          where("userId", "==", uid),
+          orderBy("createdAt", "desc"),
+          limit(3)
+        );
+      } else if (lastVisible) {
+        q = query(
+          ordersRef,
+          where("userId", "==", uid),
+          orderBy("createdAt", "desc"),
+          startAfter(lastVisible),
+          limit(3)
+        );
+      } else {
+        setLoadingMore(false);
+        return;
+      }
+
+      const snap = await getDocs(q);
+
+      const newOrders: Order[] = snap.docs.map((doc) => ({
+        id: doc.id,
+        ...(doc.data() as any),
+      }));
+
+      // Pagination Logic
+      if (snap.docs.length < 5) {
+        setHasMore(false);
+      } else {
+        setHasMore(true);
+        setLastVisible(snap.docs[snap.docs.length - 1]);
+      }
+
+      if (isInitial) {
+        setOrders(newOrders);
+      } else {
+        setOrders((prev) => [...prev, ...newOrders]);
+      }
+    } catch (err) {
+      console.error("Failed to load orders:", err);
+    } finally {
+      if (isInitial) {
+        setLoading(false);
+      } else {
+        setLoadingMore(false);
+      }
+    }
+  };
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!user) {
         router.push("/signin");
         return;
       }
-
-      try {
-        const q = query(
-          collection(firestore, "orders"),
-          where("userId", "==", user.uid),
-          orderBy("createdAt", "desc")
-        );
-
-        const snap = await getDocs(q);
-
-        const data: Order[] = snap.docs.map((doc) => ({
-          id: doc.id,
-          ...(doc.data() as any),
-        }));
-
-        setOrders(data);
-      } catch (err) {
-        console.error("Failed to load orders:", err);
-      } finally {
-        setLoading(false);
-      }
+      setCurrentUserUid(user.uid);
+      fetchOrders(user.uid, true);
     });
 
     return () => unsub();
   }, [router]);
+
+  const handleLoadMore = () => {
+    if (currentUserUid && !loadingMore && hasMore) {
+      fetchOrders(currentUserUid, false);
+    }
+  };
 
   return (
     <main className="min-h-screen bg-neutral-50/50 font-sans text-neutral-900">
@@ -168,17 +227,15 @@ export default function OrdersPage() {
               const isDelivered = order.status.toLowerCase() === "delivered";
               const hasRated = order.hasRated || false;
 
-              // 14-day check: If deliveredAtMillis is missing (legacy), assume it's allowed OR handle as you wish. 
+              // 7-day check: If deliveredAtMillis is missing (legacy), assume it's allowed OR handle as you wish. 
               // Better to default to TRUE for now if user wants to see the button for testing, 
               // or strictly enforce it only if the field exists.
-              // Current user issue: button NOT showing. Likely `deliveredAtMillis` is undefined in Firestore.
-              // FIX: If delivered, and no date, show it (flexible) OR assume effectively "now".
               const now = Date.now();
-              const fourteenDaysInMillis = 14 * 24 * 60 * 60 * 1000;
+              const sevenDays = 7 * 24 * 60 * 60 * 1000;
 
               const isWithinReturnWindow =
                 isDelivered &&
-                (!order.deliveredAt || (now - order.deliveredAt <= fourteenDaysInMillis));
+                (!order.deliveredAt || (now - order.deliveredAt <= sevenDays));
 
               return (
                 <motion.div
@@ -355,6 +412,26 @@ export default function OrdersPage() {
                 </motion.div>
               );
             })}
+
+            {/* Show More Button */}
+            {hasMore && (
+              <div className="flex justify-center mt-8 pb-8">
+                <button
+                  onClick={handleLoadMore}
+                  disabled={loadingMore}
+                  className="flex items-center justify-center gap-2 px-8 py-3 bg-white border border-neutral-200 rounded-full text-sm font-semibold text-neutral-900 shadow-sm hover:bg-neutral-50 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {loadingMore ? (
+                    <>
+                      <Loader2 className="animate-spin" size={16} />
+                      Loading more...
+                    </>
+                  ) : (
+                    "Show More Orders"
+                  )}
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
       </div>

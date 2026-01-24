@@ -233,7 +233,7 @@ export default function ProductDetailPage() {
                     src={product.images?.[currentImageIndex] || "/placeholder-product.jpg"}
                     alt={product.name}
                     fill
-                    className="object-cover transition-transform duration-500"
+                    className="object-contain transition-transform duration-500"
                     priority
                   />
                   {product.images?.length > 1 && (
@@ -263,7 +263,7 @@ export default function ProductDetailPage() {
                       className={`flex-shrink-0 relative w-16 h-16 rounded-md overflow-hidden border transition-all duration-200 ${currentImageIndex === index ? "border-black" : "border-gray-300 hover:border-gray-500"
                         }`}
                     >
-                      <Image src={img} alt="" fill className="object-cover" />
+                      <Image src={img} alt="" fill className="object-contain" />
                     </button>
                   ))}
                 </div>
