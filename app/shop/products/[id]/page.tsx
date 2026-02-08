@@ -225,32 +225,67 @@ export default function ProductDetailPage() {
         <div className="max-w-6xl mx-auto px-6 sm:px-16 lg:px-18">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-15 items-start">
 
-            {/* Image Gallery */}
             <div className="space-y-4">
               <div className="relative group">
-                <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-50">
-                  <Image
-                    src={product.images?.[currentImageIndex] || "/placeholder-product.jpg"}
-                    alt={product.name}
-                    fill
-                    className="object-contain transition-transform duration-500"
-                    priority
-                  />
+                <div className="relative aspect-square rounded-lg overflow-hidden bg-gray-50 touch-pan-y">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={currentImageIndex}
+                      className="relative w-full h-full"
+                      drag="x"
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={1}
+                      onDragEnd={(e, { offset, velocity }) => {
+                        const swipe = Math.abs(offset.x) * velocity.x;
+                        if (swipe < -10000 || offset.x < -100) {
+                          nextImage();
+                        } else if (swipe > 10000 || offset.x > 100) {
+                          prevImage();
+                        }
+                      }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <Image
+                        src={product.images?.[currentImageIndex] || "/placeholder-product.jpg"}
+                        alt={product.name}
+                        fill
+                        className="object-contain"
+                        priority
+                        draggable={false}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+
                   {product.images?.length > 1 && (
                     <>
                       <button
-                        onClick={prevImage}
-                        className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 backdrop-blur-sm p-3 rounded-full hover:bg-white transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg"
+                        onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                        className="hidden md:block absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 backdrop-blur-sm p-3 rounded-full hover:bg-white transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg z-10"
                       >
                         <ChevronLeft size={20} className="text-black" />
                       </button>
                       <button
-                        onClick={nextImage}
-                        className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 backdrop-blur-sm p-3 rounded-full hover:bg-white transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg"
+                        onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                        className="hidden md:block absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 backdrop-blur-sm p-3 rounded-full hover:bg-white transition-all duration-200 opacity-0 group-hover:opacity-100 shadow-lg z-10"
                       >
                         <ChevronRight size={20} className="text-black" />
                       </button>
                     </>
+                  )}
+
+                  {product.images?.length > 1 && (
+                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2 md:hidden z-10">
+                      {product.images.map((_: string, index: number) => (
+                        <div
+                          key={index}
+                          className={`w-2 h-2 rounded-full transition-all duration-300 ${currentImageIndex === index ? "bg-black w-4" : "bg-gray-300/80"
+                            }`}
+                        />
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
@@ -338,24 +373,32 @@ export default function ProductDetailPage() {
                 {allSizes.length > 0 ? (
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                     {allSizes.map((size) => {
-                      const isOutOfStock = product.sizes[size] === 0;
+                      const quantity = product.sizes[size];
+                      const isOutOfStock = quantity === 0;
+                      const isLowStock = quantity > 0 && quantity < 11;
                       const isSelected = selectedSize === size;
                       return (
-                        <motion.button
-                          key={size}
-                          whileHover={!isOutOfStock ? { scale: 1.02 } : {}}
-                          whileTap={!isOutOfStock ? { scale: 0.98 } : {}}
-                          onClick={() => !isOutOfStock && setSelectedSize(size)}
-                          className={`p-4 rounded-lg border-2 text-center transition-all duration-200 relative overflow-hidden ${isOutOfStock
-                            ? "border-gray-200 text-gray-400 cursor-not-allowed bg-gray-50"
-                            : isSelected
-                              ? "border-black bg-black text-white"
-                              : "border-gray-300 text-gray-900 hover:border-gray-400"
-                            }`}
-                          disabled={isOutOfStock}
-                        >
-                          <span className={`font-medium text-sm ${isOutOfStock ? "line-through" : ""}`}>{size}</span>
-                        </motion.button>
+                        <div key={size} className="flex flex-col items-center gap-1">
+                          <motion.button
+                            whileHover={!isOutOfStock ? { scale: 1.02 } : {}}
+                            whileTap={!isOutOfStock ? { scale: 0.98 } : {}}
+                            onClick={() => !isOutOfStock && setSelectedSize(size)}
+                            className={`w-full p-4 rounded-lg border-2 text-center transition-all duration-200 relative overflow-hidden ${isOutOfStock
+                              ? "border-gray-200 text-gray-400 cursor-not-allowed bg-gray-50"
+                              : isSelected
+                                ? "border-black bg-black text-white"
+                                : "border-gray-300 text-gray-900 hover:border-gray-400"
+                              }`}
+                            disabled={isOutOfStock}
+                          >
+                            <span className={`font-medium text-sm ${isOutOfStock ? "line-through" : ""}`}>{size}</span>
+                          </motion.button>
+                          {isLowStock && (
+                            <span className="text-[17px] font-semibold text-yellow-700">
+                              {quantity} left
+                            </span>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
